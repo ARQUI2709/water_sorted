@@ -7,6 +7,9 @@ import React from 'react';
 // --------------------------------------------
 // useTimer — count-up timer for game sessions
 // --------------------------------------------
+export const formatTime = (s) =>
+  `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+
 export function useTimer(running) {
   const [seconds, setSeconds] = React.useState(0);
   const ref = React.useRef(null);
@@ -22,9 +25,7 @@ export function useTimer(running) {
 
   const reset = React.useCallback(() => setSeconds(0), []);
 
-  const time = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
-
-  return { sec: seconds, time, reset };
+  return { sec: seconds, time: formatTime(seconds), reset };
 }
 
 // --------------------------------------------

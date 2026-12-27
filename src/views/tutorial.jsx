@@ -4,6 +4,7 @@
 
 import React from 'react';
 import { FONTS, UI, MAIN_COLORS, candy3d } from '../constants.js';
+import { Icon, StarRow } from '../components/icons.jsx';
 import { ModalCard } from '../components/chrome.jsx';
 
 const BOTTLE_BODY = "M23,16 L18,30 C10,42 9,50 9,60 L9,106 Q9,122 32,122 Q55,122 55,106 L55,60 C55,50 54,42 46,30 L41,16 Z";
@@ -67,7 +68,7 @@ const STEPS = [
     art: (
       <div className="flex items-center justify-center gap-4">
         <TutorialBottle slices={[BLUE, RED, RED]} id="s1a" highlight />
-        <span style={{ color: UI.text.secondary, fontSize: "1.6rem" }}>→</span>
+        <Icon name="arrow" size={26} color={UI.text.secondary} />
         <TutorialBottle slices={[RED]} id="s1b" />
       </div>
     ),
@@ -78,18 +79,20 @@ const STEPS = [
     art: (
       <div className="flex items-center justify-center gap-4">
         <TutorialBottle slices={[RED, RED, RED, RED]} id="s2a" highlight />
-        <span style={{ color: "#3fd68f", fontSize: "2rem" }}>✓</span>
+        <Icon name="check" size={32} color="#3fd68f" />
         <TutorialBottle slices={[BLUE, BLUE, BLUE, BLUE]} id="s2b" highlight />
       </div>
     ),
   },
   {
     title: "ESTRELLAS Y AYUDAS",
-    body: "Menos movimientos dan más estrellas (hasta ★★★). Deshacer y pistas son limitados. En niveles avanzados, algunos colores están ocultos tras ? hasta que los descubres.",
+    body: "Menos movimientos dan más estrellas (hasta 3 estrellas). Deshacer y pistas son limitados. En niveles avanzados, algunos colores están ocultos tras ? hasta que los descubres.",
     art: (
-      <div className="flex items-center justify-center gap-2" style={{ fontSize: "1.5rem" }}>
-        <span style={{ color: UI.accent.gold }}>★★★</span>
-        <span style={{ color: UI.text.secondary, fontSize: "1.2rem" }}>· ↶ · ?</span>
+      <div className="flex flex-col items-center gap-4">
+        <StarRow count={3} size={34} gap={4} on={UI.accent.gold} />
+        <span className="flex gap-6" style={{ color: UI.text.secondary }}>
+          <Icon name="undo" size={28} /><Icon name="hint" size={28} />
+        </span>
       </div>
     ),
   },
@@ -149,7 +152,7 @@ export function Tutorial({ show, onClose }) {
 
         <button
           onClick={() => last ? onClose() : setStep(n => n + 1)}
-          className="candy-btn w-full py-3 font-bold text-white active:scale-95"
+          className="candy-btn w-full py-3 font-bold text-white flex items-center justify-center gap-2 active:scale-95"
           style={{
             fontFamily: FONTS.orbitron,
             fontSize: UI.font.md,
@@ -162,7 +165,7 @@ export function Tutorial({ show, onClose }) {
             cursor: "pointer",
           }}
         >
-          {last ? "¡ENTENDIDO!" : "SIGUIENTE →"}
+          {last ? "¡ENTENDIDO!" : <>SIGUIENTE <Icon name="arrow" size={18} strokeWidth={2.8} /></>}
         </button>
 
         {!last && (

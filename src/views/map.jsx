@@ -5,11 +5,12 @@
 import React from 'react';
 import { FONTS, UI, candy3d } from '../constants.js';
 import { getBestStars } from '../storage.js';
+import { Icon, StarRow } from '../components/icons.jsx';
 import { FullScreenPanel } from '../components/chrome.jsx';
 
 const COLS = 5;
 
-export function LevelMap({ show, onClose, currentLevel, maxLevel, onSelectLevel }) {
+export function LevelMap({ show, onClose, currentLevel, maxLevel, mode, onSelectLevel }) {
   const currentRef = React.useRef(null);
 
   const totalLevels = Math.max(60, maxLevel + 5);
@@ -17,7 +18,7 @@ export function LevelMap({ show, onClose, currentLevel, maxLevel, onSelectLevel 
   const levels = React.useMemo(() => {
     const arr = [];
     for (let n = 1; n <= totalLevels; n++) {
-      const s = getBestStars(n);
+      const s = getBestStars(n, mode);
       arr.push({
         n,
         stars: s,
@@ -28,7 +29,7 @@ export function LevelMap({ show, onClose, currentLevel, maxLevel, onSelectLevel 
     }
     return arr;
     // `show` re-reads stars earned since last open
-  }, [totalLevels, show, currentLevel, maxLevel]);
+  }, [totalLevels, show, currentLevel, maxLevel, mode]);
 
   React.useEffect(() => {
     if (show && currentRef.current) {
@@ -107,7 +108,7 @@ export function LevelMap({ show, onClose, currentLevel, maxLevel, onSelectLevel 
                     }}>
                       {n}
                     </span>
-                    <span style={{ fontSize: "0.85em", lineHeight: 1.2, opacity: 0.85 }}>🔒</span>
+                    <Icon name="lock" size={13} color="rgba(255,255,255,0.75)" />
                   </div>
                 ) : (
                   <>
@@ -122,15 +123,7 @@ export function LevelMap({ show, onClose, currentLevel, maxLevel, onSelectLevel 
                       {n}
                     </span>
                     {s > 0 && (
-                      <div style={{ display: "flex", gap: 0 }}>
-                        {[1, 2, 3].map(i => (
-                          <span key={i} style={{
-                            fontSize: "0.9em",
-                            color: i <= s ? "#ffe27a" : "rgba(0,0,0,0.25)",
-                            textShadow: i <= s ? "0 1px 0 rgba(140,80,0,0.5)" : "none",
-                          }}>★</span>
-                        ))}
-                      </div>
+                      <StarRow count={s} size={14} gap={0} on="#ffe27a" off="rgba(0,0,0,0.25)" />
                     )}
                   </>
                 )}

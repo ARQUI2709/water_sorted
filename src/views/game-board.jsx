@@ -5,6 +5,7 @@
 import React from 'react';
 import { FONTS, UI } from '../constants.js';
 import { isDoneBottle } from '../game.js';
+import { Icon } from '../components/icons.jsx';
 import { Bottle, Legend } from '../components.jsx';
 
 export function GameBoard({
@@ -32,7 +33,7 @@ export function GameBoard({
           {canUndo && (
             <button
               onClick={onUndo}
-              className="px-2.5 py-1 active:scale-95"
+              className="px-2.5 py-1 flex items-center gap-1 active:scale-95"
               style={{
                 background: "rgba(255,255,255,0.13)",
                 border: "1.5px solid rgba(255,255,255,0.28)",
@@ -44,12 +45,12 @@ export function GameBoard({
                 cursor: "pointer",
               }}
             >
-              ↶ UNDO
+              <Icon name="undo" size={12} /> UNDO
             </button>
           )}
           <button
             onClick={onRestart}
-            className="px-2.5 py-1 active:scale-95"
+            className="px-2.5 py-1 flex items-center gap-1 active:scale-95"
             style={{
               background: "rgba(255,60,80,0.22)",
               border: "1.5px solid rgba(255,80,80,0.40)",
@@ -61,7 +62,7 @@ export function GameBoard({
               cursor: "pointer",
             }}
           >
-            ⟳ RETRY
+            <Icon name="retry" size={12} /> RETRY
           </button>
         </div>
       )}

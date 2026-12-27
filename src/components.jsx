@@ -3,6 +3,7 @@
 // ============================================
 
 import React from 'react';
+import { Icon } from './components/icons.jsx';
 import { BOTTLE_CAPACITY, MAIN_COLORS, COLOR_NAMES, PATTERNS, FONTS, UI, getColor, candy3d } from './constants.js';
 
 // --------------------------------------------
@@ -366,7 +367,7 @@ export function Bottle({
             // Wait for the liquid to land before celebrating
             animation: pourIn ? `starPop 0.2s ease-out ${POUR_SECONDS}s both` : "none",
           }}>
-            ✓
+            <Icon name="check" size={imgW * 0.28} />
           </div>
         </div>
       )}
@@ -393,7 +394,7 @@ export function Legend({ numColors, open, toggle, patMode }) {
           fontWeight: 700,
         }}
       >
-        {open ? "▾" : "▸"} {numColors} colors
+        <Icon name={open ? "chevronDown" : "chevron"} size={11} strokeWidth={3} /> {numColors} colors
       </button>
 
       {open && (

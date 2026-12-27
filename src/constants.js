@@ -31,12 +31,12 @@ export const FONTS = {
 };
 
 export const BACKGROUNDS = [
-  { id: 'default',    name: 'Nebula',     icon: '🪐', url: null,                       colors: ['#070b26', '#101750', '#1b2468'] },
-  { id: 'forest',     name: 'Forest',     icon: '🌳', url: 'assets/forest-bg.webp' },
-  { id: 'lava',       name: 'Lava',       icon: '🌋', url: 'assets/lava-bg.webp' },
-  { id: 'minimalist', name: 'Minimalist', icon: '⬜\uFE0F', url: 'assets/minimalist-bg.png' },
-  { id: 'sea',        name: 'Sea',        icon: '🌊', url: 'assets/sea-bg.webp' },
-  { id: 'space',      name: 'Space',      icon: '⭐', url: 'assets/space-bg.webp' },
+  { id: 'default',    name: 'Nebula',     icon: 'planet', tint: '#b79bff', url: null,                       colors: ['#070b26', '#101750', '#1b2468'] },
+  { id: 'forest',     name: 'Forest',     icon: 'tree', tint: '#4fd07a', url: 'assets/forest-bg.webp' },
+  { id: 'lava',       name: 'Lava',       icon: 'volcano', tint: '#ff7a4d', url: 'assets/lava-bg.webp' },
+  { id: 'minimalist', name: 'Minimalist', icon: 'square', tint: '#e6ebff', url: 'assets/minimalist-bg.png' },
+  { id: 'sea',        name: 'Sea',        icon: 'waves', tint: '#4fc3ff', url: 'assets/sea-bg.webp' },
+  { id: 'space',      name: 'Space',      icon: 'sparkles', tint: '#ffd84d', url: 'assets/space-bg.webp' },
 ];
 
 // Difficulty limits: undo cap and hints per tier

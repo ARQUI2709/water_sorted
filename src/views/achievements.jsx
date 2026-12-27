@@ -5,20 +5,21 @@
 import React from 'react';
 import { FONTS, UI } from '../constants.js';
 import { getMaxLevel, getBestMoves, getBestStars, getBestStreak, getHardWins } from '../storage.js';
+import { Icon } from '../components/icons.jsx';
 import { FullScreenPanel } from '../components/chrome.jsx';
 
 // Achievement definitions
 export const ACHIEVEMENTS = [
-  { id: 'first_win',    icon: '🏆', title: 'First Victory',     desc: 'Complete your first level',          check: (s) => s.totalWins >= 1 },
-  { id: 'streak_5',     icon: '🔥', title: 'On Fire',           desc: 'Win 5 levels in a row',             check: (s) => s.bestStreak >= 5 },
-  { id: 'streak_10',    icon: '💥', title: 'Unstoppable',       desc: 'Win 10 levels in a row',            check: (s) => s.bestStreak >= 10 },
-  { id: 'stars_3',      icon: '⭐', title: 'Perfectionist',     desc: 'Get 3 stars on any level',          check: (s) => s.threeStarCount >= 1 },
-  { id: 'stars_10',     icon: '🌟', title: 'Star Collector',    desc: 'Get 3 stars on 10 levels',          check: (s) => s.threeStarCount >= 10 },
-  { id: 'level_10',     icon: '📈', title: 'Rising Up',         desc: 'Reach level 10',                    check: (s) => s.highestLevel >= 10 },
-  { id: 'level_25',     icon: '🚀', title: 'Soaring High',      desc: 'Reach level 25',                    check: (s) => s.highestLevel >= 25 },
-  { id: 'level_50',     icon: '👑', title: 'Half Century',      desc: 'Reach level 50',                    check: (s) => s.highestLevel >= 50 },
-  { id: 'hard_win',     icon: '💪', title: 'Tough Cookie',      desc: 'Complete a level on Hard',          check: (s) => s.hardWins >= 1 },
-  { id: 'hard_10',      icon: '🎖️', title: 'Iron Will',         desc: 'Complete 10 levels on Hard',        check: (s) => s.hardWins >= 10 },
+  { id: 'first_win',    icon: 'trophy', title: 'First Victory',     desc: 'Complete your first level',          check: (s) => s.totalWins >= 1 },
+  { id: 'streak_5',     icon: 'flame', title: 'On Fire',           desc: 'Win 5 levels in a row',             check: (s) => s.bestStreak >= 5 },
+  { id: 'streak_10',    icon: 'bolt', title: 'Unstoppable',       desc: 'Win 10 levels in a row',            check: (s) => s.bestStreak >= 10 },
+  { id: 'stars_3',      icon: 'star', title: 'Perfectionist',     desc: 'Get 3 stars on any level',          check: (s) => s.threeStarCount >= 1 },
+  { id: 'stars_10',     icon: 'sparkles', title: 'Star Collector',    desc: 'Get 3 stars on 10 levels',          check: (s) => s.threeStarCount >= 10 },
+  { id: 'level_10',     icon: 'chart', title: 'Rising Up',         desc: 'Reach level 10',                    check: (s) => s.highestLevel >= 10 },
+  { id: 'level_25',     icon: 'rocket', title: 'Soaring High',      desc: 'Reach level 25',                    check: (s) => s.highestLevel >= 25 },
+  { id: 'level_50',     icon: 'crown', title: 'Half Century',      desc: 'Reach level 50',                    check: (s) => s.highestLevel >= 50 },
+  { id: 'hard_win',     icon: 'dumbbell', title: 'Tough Cookie',      desc: 'Complete a level on Hard',          check: (s) => s.hardWins >= 1 },
+  { id: 'hard_10',      icon: 'medal', title: 'Iron Will',         desc: 'Complete 10 levels on Hard',        check: (s) => s.hardWins >= 10 },
 ];
 
 // Compute achievement stats from localStorage
@@ -87,7 +88,7 @@ export function AchievementsScreen({ show, onClose }) {
             border: "1px solid rgba(251,191,36,0.2)",
             borderRadius: UI.radius.md,
           }}>
-            <span style={{ fontSize: "1.5rem" }}>{a.icon}</span>
+            <Icon name={a.icon} size={26} color={UI.accent.gold} />
             <div className="flex-1 min-w-0">
               <div style={{
                 fontFamily: FONTS.orbitron, fontSize: UI.font.sm,
@@ -102,7 +103,7 @@ export function AchievementsScreen({ show, onClose }) {
                 {a.desc}
               </div>
             </div>
-            <span style={{ color: UI.accent.gold, fontSize: UI.font.lg }}>✓</span>
+            <Icon name="check" size={18} color={UI.accent.gold} />
           </div>
         ))}
 
@@ -113,7 +114,7 @@ export function AchievementsScreen({ show, onClose }) {
             border: "1px solid rgba(255,255,255,0.06)",
             borderRadius: UI.radius.md,
           }}>
-            <span style={{ fontSize: "1.5rem", filter: "grayscale(1)", opacity: 0.6 }}>{a.icon}</span>
+            <Icon name={a.icon} size={26} color={UI.text.muted} />
             <div className="flex-1 min-w-0">
               <div style={{
                 fontFamily: FONTS.orbitron, fontSize: UI.font.sm,
@@ -128,7 +129,7 @@ export function AchievementsScreen({ show, onClose }) {
                 {a.desc}
               </div>
             </div>
-            <span style={{ color: UI.text.muted, fontSize: UI.font.lg }}>🔒</span>
+            <Icon name="lock" size={18} color={UI.text.muted} />
           </div>
         ))}
       </div>

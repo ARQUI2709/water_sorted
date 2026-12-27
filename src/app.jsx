@@ -14,6 +14,7 @@ import {
   getMuted, saveMuted, getPatternMode, savePatternMode,
   getDifficulty, saveDifficulty, getBackground, saveBackground,
   getBestMoves, saveBestMoves, getBestStars, saveBestStars,
+  getMode, saveMode, getDailyResult, getDailyStreak, saveDailyResult,
   getTutorialSeen, saveTutorialSeen, getLegendSeen, saveLegendSeen,
 } from './storage.js';
 import {
@@ -21,8 +22,10 @@ import {
   isDoneBottle, isWinCondition, isDeadlocked, findHint, calculateLayout,
 } from './game.js';
 import { starsFromMoves, movesLowerBound } from './solver.js';
-import { useTimer, useWakeLock } from './hooks.js';
+import { useTimer, useWakeLock, formatTime } from './hooks.js';
 import { Stars } from './components.jsx';
+import { Icon } from './components/icons.jsx';
+import { ZEN_LIMITS, dayKey, dailyLevel, seededRandom, timeLimitFor, moveLimitFor, starsFromTime } from './modes.js';
 import { Toast } from './components/chrome.jsx';
 import { Tutorial } from './views/tutorial.jsx';
 import { Header } from './views/header.jsx';
@@ -30,14 +33,18 @@ import { BottomControls } from './views/controls.jsx';
 import { GameBoard } from './views/game-board.jsx';
 import { LevelMap } from './views/map.jsx';
 import { WinScreen } from './views/win-screen.jsx';
+import { LoseScreen } from './views/lose-screen.jsx';
+import { ModeSelect } from './views/modes.jsx';
 import { SettingsModal } from './views/settings.jsx';
 import { AchievementsScreen } from './views/achievements.jsx';
 import { HomeScreen } from './views/home.jsx';
 
 export default function App() {
   // --- Core game state ---
-  const [level, setLevel] = React.useState(getSavedLevel);
-  const [maxLevel, setMaxLevel] = React.useState(getMaxLevel);
+  // `level` / `maxLevel` belong to the active mode (each has its own progress)
+  const [mode, setMode] = React.useState(getMode);
+  const [level, setLevel] = React.useState(() => getSavedLevel(mode));
+  const [maxLevel, setMaxLevel] = React.useState(() => getMaxLevel(mode));
   const [bottles, setBottles] = React.useState([]);
   const [revealed, setRevealed] = React.useState([]);
   const [numColors, setNumColors] = React.useState(3);
@@ -57,12 +64,11 @@ export default function App() {
   const [difficulty, setDifficulty] = React.useState(getDifficulty);
   const [backgroundId, setBackgroundId] = React.useState(getBackground);
 
-  // Difficulty is read through a ref by initLevel so changing it mid-level
-  // does NOT regenerate the board — it applies from the next init (next
-  // level, retry, or map selection).
+  // Read through a ref so initLevel stays stable; changeDifficulty() updates
+  // it and restarts the level explicitly.
   const difficultyRef = React.useRef(difficulty);
-  // The tier the current level was actually generated with (can lag behind
-  // the `difficulty` preference until the next level starts).
+  // The tier the current level was generated with (the daily puzzle ignores
+  // the `difficulty` preference).
   const [levelTier, setLevelTier] = React.useState(difficulty);
 
   // --- Hints, undo & add-bottle limits ---
@@ -78,7 +84,14 @@ export default function App() {
   const [stars, setStars] = React.useState(0);
   const [bestStars, setBestStars] = React.useState(0);
 
+  // --- Limited modes ---
+  const [timeLimit, setTimeLimit] = React.useState(null); // seconds, Time Attack
+  const [moveLimit, setMoveLimit] = React.useState(null); // pours, Move Limit
+  const [lost, setLost] = React.useState(null);           // 'time' | 'moves'
+  const dailyKeyRef = React.useRef(null);                 // day of the loaded daily
+
   // --- UI toggles ---
+  const [showModes, setShowModes] = React.useState(false);
   const [legendOpen, setLegendOpen] = React.useState(false);
   const [showSettings, setShowSettings] = React.useState(false);
   const [showMap, setShowMap] = React.useState(false);
@@ -104,15 +117,27 @@ export default function App() {
     toastTimerRef.current = setTimeout(() => setToast(null), 1800);
   }, []);
 
+  // --- Audio helper ---
+  const play = React.useCallback((fn) => { if (!muted) fn(); }, [muted]);
+
   // --- Timer ---
-  const timerRunning = !showWin && !showHome && bottles.length > 0;
-  const { time, reset: resetTimer } = useTimer(timerRunning);
+  // Paused under any overlay, so Time Attack never runs out behind a menu
+  const solved = bottles.length > 0 && isWinCondition(bottles, revealed);
+  const menuOpen = showSettings || showMap || showAchievements || showTutorial || showModes;
+  const timerRunning = !solved && !lost && !showHome && !menuOpen && bottles.length > 0;
+  const { sec, time, reset: resetTimer } = useTimer(timerRunning);
+
+  React.useEffect(() => {
+    if (timeLimit != null && sec >= timeLimit && !solved && !lost) {
+      setLost('time');
+      setSelected(null);
+      hapticError();
+      play(soundError);
+    }
+  }, [sec, timeLimit, solved, lost, play]);
 
   // Keep the screen awake while a puzzle is on screen
   useWakeLock(!showHome && bottles.length > 0);
-
-  // --- Audio helper ---
-  const play = React.useCallback((fn) => { if (!muted) fn(); }, [muted]);
 
   // --- Solver worker ---
   // BFS runs off the main thread; requests are correlated by id and stale
@@ -179,9 +204,20 @@ export default function App() {
   }, [bottles.length]);
 
   // --- Initialize level ---
-  const initLevel = React.useCallback((lvl) => {
-    const tier = difficultyRef.current;
-    const g = generateLevel(lvl, tier);
+  const initLevel = React.useCallback((lvl, gameMode) => {
+    const daily = gameMode === 'daily';
+    const today = dayKey();
+    dailyKeyRef.current = daily ? today : null;
+    const tier = daily ? 'normal' : difficultyRef.current;
+    const g = daily
+      ? generateLevel(dailyLevel(today), tier, seededRandom(today))
+      : generateLevel(lvl, tier);
+    const lowerBound = Math.max(1, movesLowerBound(g.bottles));
+    const hiddenSegments = g.revealed.flat().filter(r => !r).length;
+    const dailyResult = daily ? getDailyResult(today) : null;
+    setLost(null);
+    setTimeLimit(gameMode === 'timed' ? timeLimitFor(lowerBound, tier, hiddenSegments) : null);
+    setMoveLimit(gameMode === 'moves' ? moveLimitFor(lowerBound, tier, hiddenSegments) : null);
     setLevelTier(tier);
     setBottles(g.bottles);
     setRevealed(g.revealed);
@@ -191,7 +227,7 @@ export default function App() {
     setMoves(0);
     setHistory([]);
     setShowWin(false);
-    setBest(getBestMoves(lvl));
+    setBest(daily ? dailyResult?.moves ?? 0 : getBestMoves(lvl, gameMode));
     setShaking(null);
     setHint(null);
     setLastPour(null);
@@ -201,19 +237,21 @@ export default function App() {
       setLegendOpen(true);
       saveLegendSeen();
     }
-    const limits = DIFFICULTY_LIMITS[tier] || DIFFICULTY_LIMITS.normal;
+    const limits = gameMode === 'zen' ? ZEN_LIMITS : DIFFICULTY_LIMITS[tier] || DIFFICULTY_LIMITS.normal;
     setHintsLeft(limits.hints);
     setUndosLeft(limits.undos);
     setAddBottlesLeft(limits.addBottles ?? 0);
     setDeadlock(false);
     setMopt(-1);
-    setMoptLB(Math.max(1, movesLowerBound(g.bottles)));
+    setMoptLB(lowerBound);
     setStars(0);
-    setBestStars(getBestStars(lvl));
+    setBestStars(daily ? dailyResult?.stars ?? 0 : getBestStars(lvl, gameMode));
     resetTimer();
-    saveLevel(lvl);
-    saveMaxLevel(lvl);
-    setMaxLevel(m => Math.max(m, lvl));
+    if (!daily) {
+      saveLevel(lvl, gameMode);
+      saveMaxLevel(lvl, gameMode);
+      setMaxLevel(m => Math.max(m, lvl));
+    }
 
     // Compute optimal moves in the worker; drop the result if another
     // level was initialized in the meantime.
@@ -221,10 +259,15 @@ export default function App() {
     requestSolve(g.bottles.map(b => [...b])).then(res => {
       if (seq !== levelSeqRef.current) return;
       setMopt(res.status === 'solved' ? res.moves : -1);
+      // The first limit came from a lower bound; raise it if the true
+      // optimum is longer. Never lowered while playing.
+      if (gameMode === 'moves' && res.status === 'solved') {
+        setMoveLimit(l => Math.max(l, moveLimitFor(res.moves, tier, hiddenSegments)));
+      }
     });
   }, [resetTimer, requestSolve]);
 
-  React.useEffect(() => { initLevel(level); }, [level, initLevel]);
+  React.useEffect(() => { initLevel(level, mode); }, [level, mode, initLevel]);
 
   // --- Deadlock detection ---
   React.useEffect(() => {
@@ -244,7 +287,7 @@ export default function App() {
   }, []);
 
   const handleTap = React.useCallback((idx) => {
-    if (showWin) return;
+    if (showWin || solved || lost) return;
     haptic();
     play(soundTap);
     setHint(null);
@@ -290,22 +333,34 @@ export default function App() {
         hapticWin();
         play(soundWin);
         const totalMoves = moves + 1;
-        saveBestMoves(level, totalMoves);
         setBest(prev => (!prev || totalMoves < prev) ? totalMoves : prev);
-        const ns = streak + 1;
-        setStreak(ns);
-        saveStreak(ns);
-        saveBestStreak(ns);
-        if (levelTier === 'hard') incrementHardWins();
+        if (mode !== 'daily') saveBestMoves(level, totalMoves, mode);
+        // The win streak and its achievements belong to Classic
+        if (mode === 'classic') {
+          const ns = streak + 1;
+          setStreak(ns);
+          saveStreak(ns);
+          saveBestStreak(ns);
+        }
+        if (levelTier === 'hard' && mode !== 'zen') incrementHardWins();
         // When the exact optimum is unknown, rate against the lower bound:
         // never overestimates, so every level can still award stars.
-        const s = starsFromMoves(totalMoves, mopt > 0 ? mopt : moptLB);
+        const s = mode === 'zen' ? 0
+          : mode === 'timed' ? starsFromTime(sec, timeLimit)
+          : starsFromMoves(totalMoves, mopt > 0 ? mopt : moptLB);
         setStars(s);
         if (s > 0) {
-          saveBestStars(level, s);
+          if (mode === 'daily') saveDailyResult(dailyKeyRef.current, totalMoves, s);
+          else saveBestStars(level, s, mode);
           setBestStars(prev => Math.max(prev, s));
         }
-        setTimeout(() => setShowWin(true), 400);
+        const seq = levelSeqRef.current;
+        setTimeout(() => { if (seq === levelSeqRef.current) setShowWin(true); }, 400);
+      } else if (moveLimit != null && moves + 1 >= moveLimit) {
+        hapticError();
+        play(soundError);
+        const seq = levelSeqRef.current;
+        setTimeout(() => { if (seq === levelSeqRef.current) setLost('moves'); }, 450);
       }
     } else {
       hapticError();
@@ -313,10 +368,10 @@ export default function App() {
       doShake(idx);
       setSelected(null);
     }
-  }, [bottles, revealed, selected, showWin, moves, level, doShake, streak, play, mopt, moptLB, levelTier]);
+  }, [bottles, revealed, selected, showWin, moves, level, doShake, streak, play, mopt, moptLB, levelTier, solved, lost, mode, sec, timeLimit, moveLimit]);
 
   const undo = React.useCallback(() => {
-    if (!history.length || undosLeft <= 0) return;
+    if (!history.length || undosLeft <= 0 || solved || lost) return;
     haptic();
     play(soundTap);
     const last = history[history.length - 1];
@@ -329,14 +384,45 @@ export default function App() {
     setUndosLeft(u => u - 1);
     setLastPour(null);
     setBoardKey(k => k + 1);
-  }, [history, play, undosLeft]);
+  }, [history, play, undosLeft, solved, lost]);
 
   const restart = React.useCallback(() => {
-    if (streak > 0) showToast("Streak reset");
-    setStreak(0); saveStreak(0);
-    initLevel(level);
+    if (mode === 'classic') {
+      if (streak > 0) showToast("Streak reset");
+      setStreak(0); saveStreak(0);
+    }
+    initLevel(level, mode);
     play(soundTap);
-  }, [level, initLevel, play, streak, showToast]);
+  }, [level, mode, initLevel, play, streak, showToast]);
+
+  // Changing the difficulty regenerates the current level right away. It
+  // counts as a retry (streak reset) only if the level was already started.
+  const changeDifficulty = (tier) => {
+    if (tier === difficulty) return;
+    setDifficulty(tier);
+    saveDifficulty(tier);
+    difficultyRef.current = tier;
+    if (mode === 'daily') return;
+    if (mode === 'classic' && moves > 0 && streak > 0) {
+      setStreak(0); saveStreak(0);
+    }
+    initLevel(level, mode);
+    showToast(`Level restarted on ${tier}`);
+  };
+
+  const changeMode = (next) => {
+    setShowModes(false);
+    setShowHome(false);
+    haptic();
+    if (next === mode) {
+      if (solved || lost) initLevel(level, mode);
+      return;
+    }
+    saveMode(next);
+    setMode(next);
+    setLevel(getSavedLevel(next));
+    setMaxLevel(getMaxLevel(next));
+  };
 
   // Hint: ask the solver for the first move of an optimal solution from the
   // current position; fall back to the scored heuristic when it can't.
@@ -392,57 +478,22 @@ export default function App() {
   const totalStars = React.useMemo(() => {
     let sum = 0;
     for (let i = 1; i <= maxLevel; i++) {
-      sum += getBestStars(i);
+      sum += getBestStars(i, mode);
     }
     return sum;
     // bestStars is a dep so the total refreshes right after a win
-  }, [maxLevel, bestStars]);
+  }, [maxLevel, bestStars, mode]);
+  const timeLeft = timeLimit != null ? Math.max(0, timeLimit - sec) : null;
+  const shownStreak = mode === 'classic' ? streak
+    : mode === 'daily' ? getDailyStreak(dailyKeyRef.current ?? dayKey()) : 0;
 
   // Gameplay actions only — sound and colorblind toggles live in Settings.
-  const UndoIcon = () => (
-    <svg width="28" height="28" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <polyline points="7,3.5 3.5,7 7,10.5" />
-      <path d="M3.5 7H12a4.5 4.5 0 010 9H7" />
-    </svg>
-  );
-  const HintIcon = () => (
-    <svg width="28" height="28" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M10 2a5 5 0 013.5 8.5c-.5.5-.5 1-.5 1.5H7c0-.5 0-1-.5-1.5A5 5 0 0110 2z" />
-      <path d="M8 16h4M9 18h2" />
-    </svg>
-  );
-  const HintPendingIcon = () => (
-    <svg width="28" height="28" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-      <circle cx="6" cy="10" r="1.2" fill="currentColor" />
-      <circle cx="10" cy="10" r="1.2" fill="currentColor" />
-      <circle cx="14" cy="10" r="1.2" fill="currentColor" />
-    </svg>
-  );
-  const RetryIcon = () => (
-    <svg width="28" height="28" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M15 10a5 5 0 11-1.5-3.5" />
-      <polyline points="13,3 15.5,6.5 12,6.5" />
-    </svg>
-  );
-  const SkipIcon = () => (
-    <svg width="28" height="28" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <polyline points="5,4 10,10 5,16" />
-      <polyline points="10,4 15,10 10,16" />
-    </svg>
-  );
-  const AddBottleIcon = () => (
-    <svg width="28" height="28" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M7.5 2.5h5" />
-      <path d="M7.5 2.5v2.5L5 7.5v8.5a1 1 0 001 1h8a1 1 0 001-1V7.5L12.5 5V2.5" />
-      <path d="M10 10v4M8 12h4" />
-    </svg>
-  );
   const controls = [
-    { fn: undo, dis: !history.length || undosLeft <= 0, label: "UNDO", icon: <UndoIcon />, count: undosLeft },
-    { fn: doHint, dis: deadlock || hintsLeft <= 0 || hintPending, label: "HINT", icon: hintPending ? <HintPendingIcon /> : <HintIcon />, count: hintsLeft, pending: hintPending },
-    { fn: restart, label: "RETRY", icon: <RetryIcon /> },
-    { fn: () => { setLevel(l => l + 1); haptic(); }, label: "SKIP", icon: <SkipIcon /> },
-    { fn: addBottle, dis: addBottlesLeft <= 0 || showWin, label: "ADD", icon: <AddBottleIcon />, count: addBottlesLeft },
+    { fn: undo, dis: !history.length || undosLeft <= 0, label: "UNDO", icon: <Icon name="undo" size={28} />, count: undosLeft },
+    { fn: doHint, dis: deadlock || hintsLeft <= 0 || hintPending, label: "HINT", icon: <Icon name={hintPending ? "pending" : "hint"} size={28} />, count: hintsLeft, pending: hintPending },
+    { fn: restart, label: "RETRY", icon: <Icon name="retry" size={28} /> },
+    { fn: () => { setLevel(l => l + 1); haptic(); }, dis: mode === 'daily', label: "SKIP", icon: <Icon name="skip" size={28} /> },
+    { fn: addBottle, dis: addBottlesLeft <= 0 || showWin, label: "ADD", icon: <Icon name="addBottle" size={28} />, count: addBottlesLeft },
   ];
 
   // --- Render ---
@@ -469,8 +520,10 @@ export default function App() {
         show={showHome}
         level={level}
         totalStars={totalStars}
-        streak={streak}
+        streak={shownStreak}
         difficulty={difficulty}
+        mode={mode}
+        onOpenModes={() => setShowModes(true)}
         onPlay={() => {
           setShowHome(false);
           haptic();
@@ -493,13 +546,17 @@ export default function App() {
         moves={moves}
         bestStars={bestStars}
         best={best}
-        streak={streak}
+        streak={shownStreak}
         difficulty={levelTier}
         hiddenCount={hiddenCount}
-        time={time}
+        time={timeLeft != null ? formatTime(timeLeft) : time}
+        timeLeft={timeLeft}
+        mode={mode}
+        moveLimit={moveLimit}
+        onOpenModes={() => setShowModes(true)}
         doneCount={doneCount}
         numColors={numColors}
-        onOpenMap={() => setShowMap(true)}
+        onOpenMap={() => mode === 'daily' ? setShowModes(true) : setShowMap(true)}
         onOpenSettings={() => setShowSettings(true)}
       />
 
@@ -536,10 +593,28 @@ export default function App() {
         moves={moves}
         mopt={mopt}
         time={time}
-        streak={streak}
-        onNext={nextLevel}
+        streak={shownStreak}
+        onNext={mode === 'daily' ? () => changeMode('classic') : nextLevel}
+        nextLabel={mode === 'daily' ? "PLAY CLASSIC" : undefined}
         onReplay={restart}
-        onOpenMap={() => setShowMap(true)}
+        onOpenMap={mode === 'daily' ? undefined : () => setShowMap(true)}
+        onOpenModes={() => setShowModes(true)}
+      />
+
+      <LoseScreen
+        reason={lost}
+        doneCount={doneCount}
+        numColors={numColors}
+        onRetry={restart}
+        onOpenModes={() => setShowModes(true)}
+      />
+
+      <ModeSelect
+        show={showModes}
+        mode={mode}
+        onClose={() => setShowModes(false)}
+        onSelectMode={changeMode}
+        onGoHome={showHome ? undefined : () => { setShowModes(false); setShowHome(true); haptic(); }}
       />
 
       <LevelMap
@@ -547,9 +622,14 @@ export default function App() {
         onClose={() => setShowMap(false)}
         currentLevel={level}
         maxLevel={maxLevel}
+        mode={mode}
         onSelectLevel={n => {
-          if (streak > 0 && n !== level) showToast("Streak reset");
-          setStreak(0); saveStreak(0); setLevel(n); setShowMap(false); haptic();
+          if (mode === 'classic') {
+            if (streak > 0 && n !== level) showToast("Streak reset");
+            setStreak(0); saveStreak(0);
+          }
+          if (n === level && (solved || lost)) initLevel(level, mode);
+          setLevel(n); setShowMap(false); haptic();
         }}
       />
 
@@ -557,11 +637,8 @@ export default function App() {
         show={showSettings}
         onClose={() => setShowSettings(false)}
         difficulty={difficulty}
-        onChangeDifficulty={(tier) => {
-          setDifficulty(tier);
-          saveDifficulty(tier);
-          difficultyRef.current = tier;
-        }}
+        onChangeDifficulty={changeDifficulty}
+        daily={mode === 'daily'}
         backgroundId={backgroundId}
         onChangeBackground={(id) => {
           setBackgroundId(id);

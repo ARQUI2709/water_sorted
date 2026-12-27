@@ -5,11 +5,13 @@
 import React from 'react';
 import { FONTS, MAIN_COLORS, UI, candy3d } from '../constants.js';
 import { Stars, BottleGlass } from '../components.jsx';
+import { Icon } from '../components/icons.jsx';
+import { MODES } from '../modes.js';
 import Footer from '../components/Footer.jsx';
 
 export function HomeScreen({
-  show, level, totalStars, streak, difficulty,
-  onPlay, onOpenMap, onOpenSettings, onOpenAchievements,
+  show, level, totalStars, streak, difficulty, mode,
+  onPlay, onOpenModes, onOpenMap, onOpenSettings, onOpenAchievements,
 }) {
   if (!show) return null;
 
@@ -18,9 +20,10 @@ export function HomeScreen({
                   : '#ffd96a';
 
   const navButtons = [
-    { icon: '🗺', label: 'MAP',      fn: onOpenMap },
-    { icon: '🏆', label: 'AWARDS',   fn: onOpenAchievements },
-    { icon: '⚙',  label: 'SETTINGS', fn: onOpenSettings },
+    { icon: 'modes', label: 'MODES',    fn: onOpenModes },
+    ...(mode === 'daily' ? [] : [{ icon: 'map', label: 'MAP', fn: onOpenMap }]),
+    { icon: 'trophy', label: 'AWARDS',   fn: onOpenAchievements },
+    { icon: 'gear', label: 'SETTINGS', fn: onOpenSettings },
   ];
 
   // Decorative bottle dimensions — scales down on short viewports
@@ -126,7 +129,7 @@ export function HomeScreen({
             fontWeight: 700,
             color: "rgba(255,255,255,0.85)",
           }}>
-            LEVEL {level}
+            {mode === 'daily' ? 'TODAY' : `LEVEL ${level}`}
           </span>
         </div>
 
@@ -135,13 +138,13 @@ export function HomeScreen({
             background: "rgba(255,200,60,0.12)",
             border: "1px solid rgba(255,200,60,0.25)",
           }}>
-            <span style={{
+            <span className="inline-flex items-center gap-1" style={{
               fontFamily: FONTS.default,
               fontSize: "0.8rem",
               fontWeight: 700,
               color: "#ffc83d",
             }}>
-              ★ {totalStars}
+              <Icon name="star" size={13} /> {totalStars}
             </span>
           </div>
         )}
@@ -151,13 +154,13 @@ export function HomeScreen({
             background: "rgba(255,100,0,0.12)",
             border: "1px solid rgba(255,100,0,0.20)",
           }}>
-            <span style={{
+            <span className="inline-flex items-center gap-1" style={{
               fontFamily: FONTS.default,
               fontSize: "0.8rem",
               fontWeight: 700,
               color: "#ff9040",
             }}>
-              🔥 {streak}
+              <Icon name="flame" size={13} /> {streak}
             </span>
           </div>
         )}
@@ -187,7 +190,7 @@ export function HomeScreen({
           animation: "bounceIn 0.6s cubic-bezier(0.34,1.56,0.64,1) 0.15s both",
         }}
       >
-        {level > 1 ? "CONTINUE" : "PLAY"}
+        {level > 1 && mode !== "daily" ? "CONTINUE" : "PLAY"}
       </button>
 
       {/* Difficulty label */}
@@ -201,14 +204,14 @@ export function HomeScreen({
         marginTop: 8,
         opacity: 0.85,
       }}>
-        {difficulty}
+        {MODES[mode].name}{mode !== 'daily' && ` · ${difficulty}`}
       </div>
 
       {/* Spacer */}
       <div className="flex-1" />
 
       {/* Bottom nav — magenta ring orbs */}
-      <div className="flex items-center gap-6">
+      <div className="flex items-center gap-5">
         {navButtons.map((btn, i) => (
           <button
             key={i}
@@ -233,9 +236,9 @@ export function HomeScreen({
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                fontSize: "1.5rem",
+                color: "#ffd1f0",
               }}>
-                {btn.icon}
+                <Icon name={btn.icon} size={28} />
               </div>
             </div>
             <span style={{

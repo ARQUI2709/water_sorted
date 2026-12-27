@@ -4,17 +4,18 @@
 
 import React from 'react';
 import { FONTS, UI, candy3d } from '../constants.js';
+import { Icon } from '../components/icons.jsx';
 import { Confetti } from '../components.jsx';
 import { ModalCard } from '../components/chrome.jsx';
 
-export function WinScreen({ show, stars, moves, mopt, time, streak, onNext, onReplay, onOpenMap }) {
+export function WinScreen({ show, stars, moves, mopt, time, streak, onNext, nextLabel = "NEXT LEVEL", onReplay, onOpenMap, onOpenModes }) {
   if (!show) return null;
 
   const stats = [
     { value: moves, label: "moves", color: null },
     mopt > 0 ? { value: mopt, label: "optimal", color: "#c4aaff" } : null,
     { value: time, label: "time", color: null },
-    streak > 1 ? { value: `🔥${streak}`, label: "streak", color: "#ff9040" } : null,
+    streak > 1 ? { value: <span className="inline-flex items-center gap-1"><Icon name="flame" size={16} />{streak}</span>, label: "streak", color: "#ff9040" } : null,
   ].filter(Boolean);
 
   return (
@@ -30,7 +31,7 @@ export function WinScreen({ show, stars, moves, mopt, time, streak, onNext, onRe
       >
         <div className="text-center">
           <div style={{ fontSize: "2.5rem", marginBottom: 6, animation: "float 2s ease-in-out infinite" }}>
-            🎉
+            <Icon name="trophy" size={54} color={UI.accent.gold} />
           </div>
 
           <h2 className="font-black tracking-wide mb-2" style={{
@@ -47,11 +48,11 @@ export function WinScreen({ show, stars, moves, mopt, time, streak, onNext, onRe
               {[1, 2, 3].map(i => (
                 <span key={i} style={{
                   color: i <= stars ? "#ffd84d" : "rgba(255,255,255,0.15)",
-                  textShadow: i <= stars ? "0 2px 0 #b06000, 0 0 14px rgba(255,200,60,0.7)" : "none",
+                  filter: i <= stars ? "drop-shadow(0 2px 0 #b06000) drop-shadow(0 0 7px rgba(255,200,60,0.6))" : "none",
                   animation: i <= stars ? `starPop 0.4s ease-out ${0.2 + i * 0.15}s both` : "none",
                   display: "inline-block",
                 }}>
-                  ★
+                  <Icon name="star" size={38} style={{ display: "block" }} />
                 </span>
               ))}
             </div>
@@ -84,7 +85,7 @@ export function WinScreen({ show, stars, moves, mopt, time, streak, onNext, onRe
 
           <button
             onClick={onNext}
-            className="candy-btn w-full py-3 font-bold text-white active:scale-95"
+            className="candy-btn w-full py-3 font-bold text-white flex items-center justify-center gap-2 active:scale-95"
             style={{
               fontFamily: FONTS.orbitron,
               fontSize: UI.font.md,
@@ -97,15 +98,15 @@ export function WinScreen({ show, stars, moves, mopt, time, streak, onNext, onRe
               cursor: "pointer",
             }}
           >
-            NEXT LEVEL →
+            {nextLabel} <Icon name="arrow" size={18} strokeWidth={2.8} />
           </button>
 
           {/* Secondary actions */}
-          <div className="flex gap-2 mt-2">
+          <div className="flex gap-2 mt-3">
             {onReplay && (
               <button
                 onClick={onReplay}
-                className="flex-1 py-2 font-semibold active:scale-95"
+                className="flex-1 py-2 font-semibold flex items-center justify-center gap-1.5 active:scale-95"
                 style={{
                   fontFamily: FONTS.default,
                   fontSize: UI.font.sm,
@@ -116,13 +117,13 @@ export function WinScreen({ show, stars, moves, mopt, time, streak, onNext, onRe
                   cursor: "pointer",
                 }}
               >
-                ↻ Replay
+                <Icon name="retry" size={15} /> Replay
               </button>
             )}
-            {onOpenMap && (
+            {(onOpenMap || onOpenModes) && (
               <button
-                onClick={onOpenMap}
-                className="flex-1 py-2 font-semibold active:scale-95"
+                onClick={onOpenMap || onOpenModes}
+                className="flex-1 py-2 font-semibold flex items-center justify-center gap-1.5 active:scale-95"
                 style={{
                   fontFamily: FONTS.default,
                   fontSize: UI.font.sm,
@@ -133,7 +134,7 @@ export function WinScreen({ show, stars, moves, mopt, time, streak, onNext, onRe
                   cursor: "pointer",
                 }}
               >
-                🗺 Map
+                <Icon name={onOpenMap ? "map" : "modes"} size={15} /> {onOpenMap ? "Map" : "Modes"}
               </button>
             )}
           </div>
