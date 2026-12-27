@@ -34,7 +34,7 @@ export const BACKGROUNDS = [
   { id: 'default',    name: 'Nebula',     icon: '🪐', url: null,                       colors: ['#070b26', '#101750', '#1b2468'] },
   { id: 'forest',     name: 'Forest',     icon: '🌳', url: 'assets/forest-bg.webp' },
   { id: 'lava',       name: 'Lava',       icon: '🌋', url: 'assets/lava-bg.webp' },
-  { id: 'minimalist', name: 'Minimalist', icon: '⬜', url: 'assets/minimalist-bg.png' },
+  { id: 'minimalist', name: 'Minimalist', icon: '⬜\uFE0F', url: 'assets/minimalist-bg.png' },
   { id: 'sea',        name: 'Sea',        icon: '🌊', url: 'assets/sea-bg.webp' },
   { id: 'space',      name: 'Space',      icon: '⭐', url: 'assets/space-bg.webp' },
 ];
@@ -65,6 +65,7 @@ export const UI = {
     base:   "rgba(255,255,255,0.08)",
     raised: "rgba(255,255,255,0.13)",
     active: "rgba(255,255,255,0.18)",
+    chip:   "rgba(8,12,44,0.75)",   // legible over photo backgrounds
   },
   border: {
     subtle: "1px solid rgba(255,255,255,0.14)",

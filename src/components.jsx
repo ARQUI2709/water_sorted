@@ -9,7 +9,8 @@ import { BOTTLE_CAPACITY, MAIN_COLORS, COLOR_NAMES, PATTERNS, FONTS, UI, getColo
 // Stars — animated night-sky background layer
 // decor=true adds bubbles + glow blobs (default background only)
 // --------------------------------------------
-export function Stars({ decor = false }) {
+// zIndex: pass -1 when nested in a stacking context with unpositioned content
+export function Stars({ decor = false, zIndex = UI.z.bg }) {
   const dots = React.useMemo(() =>
     Array.from({ length: 28 }, (_, i) => ({
       id: `d${i}`,
@@ -45,7 +46,7 @@ export function Stars({ decor = false }) {
     [decor]);
 
   return (
-    <div className="fixed inset-0 pointer-events-none" style={{ zIndex: UI.z.bg }}>
+    <div className="fixed inset-0 pointer-events-none" style={{ zIndex }}>
       {/* Dot stars */}
       {dots.map(s => (
         <div key={s.id} className="absolute rounded-full bg-white" style={{
@@ -201,6 +202,8 @@ export function BottleGlass({ w, h }) {
 // --------------------------------------------
 // Bottle — single bottle with liquid layers
 // --------------------------------------------
+const POUR_SECONDS = 0.36;
+
 export function Bottle({
   segments, revealedArr, selected, completed,
   onClick, hiddenCount, shaking, size,
@@ -217,6 +220,10 @@ export function Bottle({
   const liquidH = imgH - liquidTop - liquidBot;
   const liqInset = Math.round(w * 0.07);
   const liqW = w - liqInset * 2;
+  // Fractional on purpose: rounding would leave a gap or overflow at the top
+  const sliceH = liquidH / BOTTLE_CAPACITY;
+  // Slices of one pour animate back to back, in sync on both bottles
+  const pourStep = POUR_SECONDS / Math.max(1, (pourIn || pourOut)?.count || 1);
 
   return (
     <button
@@ -238,7 +245,7 @@ export function Bottle({
             : "scale(1)",
         filter: selected ? "drop-shadow(0 0 12px rgba(255,255,255,0.65))"
           : hinted ? "drop-shadow(0 0 9px rgba(160,100,255,0.75))"
-            : completed ? `drop-shadow(0 0 8px ${doneColor}88)`
+            : completed ? `drop-shadow(0 0 8px color-mix(in srgb, ${doneColor} 53%, transparent))`
               : "none",
         animation: shaking ? "shake 0.3s ease-out"
           : hinted ? "hintPulse 0.8s ease-in-out 2"
@@ -262,15 +269,15 @@ export function Bottle({
             const visible = hiddenCount === 0 || (revealedArr && revealedArr[i]);
             const bg = visible ? getColor(colorIndex) : "#1a1e50";
             const isTop = i === segments.length - 1;
-            const sliceH = Math.round(liquidH / BOTTLE_CAPACITY);
-            const fillIdx = pourIn ? i - (segments.length - pourIn.count) : -1;
+                  const fillIdx = pourIn ? i - (segments.length - pourIn.count) : -1;
 
             return (
               <div key={i} className="relative" style={{
                 height: sliceH,
                 backgroundColor: bg,
+                boxShadow: `0 1px 0 ${bg}`, // hides the sub-pixel seam between slices
                 ...(fillIdx >= 0 ? {
-                  animation: `fillUp 0.3s ease-out ${0.05 + fillIdx * 0.06}s both`,
+                  animation: `fillUp ${pourStep}s linear ${fillIdx * pourStep}s both`,
                   transformOrigin: "bottom",
                 } : {}),
               }}>
@@ -307,15 +314,14 @@ export function Bottle({
             );
           })}
 
-          {/* Drain overlay — liquid that just left this bottle fades out above the new top */}
+          {/* Drain overlay — liquid that just left this bottle drains down to the new top */}
           {pourOut && pourOut.count > 0 &&
             Array.from({ length: pourOut.count }, (_, di) => {
-              const sliceH = Math.round(liquidH / BOTTLE_CAPACITY);
-              return (
+                      return (
                 <div key={`d${pourOut.key}-${di}`} className="pointer-events-none" style={{
                   height: sliceH,
                   backgroundColor: getColor(pourOut.color),
-                  animation: `drainOut 0.3s ease-in ${0.2 + (pourOut.count - 1 - di) * 0.3}s both`,
+                  animation: `drainOut ${pourStep}s linear ${(pourOut.count - 1 - di) * pourStep}s both`,
                   transformOrigin: "bottom",
                 }} />
               );
@@ -325,8 +331,7 @@ export function Bottle({
           {/* Ghost pour preview */}
           {ghostCount > 0 && ghostColor !== null &&
             Array.from({ length: ghostCount }, (_, gi) => {
-              const sliceH = Math.round(liquidH / BOTTLE_CAPACITY);
-              return (
+                      return (
                 <div key={`g${gi}`} style={{
                   height: sliceH,
                   backgroundColor: getColor(ghostColor),
@@ -358,6 +363,8 @@ export function Bottle({
             color: "#fff",
             fontSize: imgW * 0.22,
             fontWeight: 900,
+            // Wait for the liquid to land before celebrating
+            animation: pourIn ? `starPop 0.2s ease-out ${POUR_SECONDS}s both` : "none",
           }}>
             ✓
           </div>
@@ -379,7 +386,7 @@ export function Legend({ numColors, open, toggle, patMode }) {
         onClick={toggle}
         className="flex items-center gap-1 mx-auto"
         style={{
-          color: "rgba(255,255,255,0.45)",
+          color: UI.text.secondary,
           fontSize: "0.7rem",
           fontFamily: FONTS.default,
           padding: "3px 0",
@@ -393,7 +400,7 @@ export function Legend({ numColors, open, toggle, patMode }) {
         <div className="flex flex-wrap justify-center gap-1 pb-1">
           {Array.from({ length: numColors }, (_, i) => (
             <div key={i} className="flex items-center gap-1 px-1.5 py-0.5 rounded"
-              style={{ background: UI.surface.raised, border: UI.border.subtle }}
+              style={{ background: UI.surface.chip, border: UI.border.subtle }}
             >
               <div className="rounded-full" style={{
                 width: 9,
@@ -402,7 +409,7 @@ export function Legend({ numColors, open, toggle, patMode }) {
                 boxShadow: `0 0 3px ${getColor(i)}66`,
               }} />
               <span style={{
-                color: "rgba(255,255,255,0.5)",
+                color: UI.text.secondary,
                 fontSize: "0.65rem",
                 fontFamily: FONTS.default,
                 fontWeight: 600,

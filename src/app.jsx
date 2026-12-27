@@ -165,9 +165,14 @@ export default function App() {
     };
     recalc();
     window.addEventListener("resize", recalc);
+    // The board also shrinks/grows when the legend or deadlock banner toggles
+    const observer = boardRef.current && typeof ResizeObserver !== "undefined"
+      ? new ResizeObserver(recalc) : null;
+    observer?.observe(boardRef.current);
     const onOrient = () => setTimeout(recalc, 150);
     window.addEventListener("orientationchange", onOrient);
     return () => {
+      observer?.disconnect();
       window.removeEventListener("resize", recalc);
       window.removeEventListener("orientationchange", onOrient);
     };
@@ -395,19 +400,9 @@ export default function App() {
 
   // Gameplay actions only — sound and colorblind toggles live in Settings.
   const UndoIcon = () => (
-    // Two arcs with exact 180° rotational symmetry around (10,10).
-    // Each covers 120° of the circle (r=7 outer / r=5.5 inner) plus a
-    // triangular arrowhead. Rotating any coordinate by 180° maps it to
-    // its counterpart in the other arrow.
-    <svg width="28" height="28" viewBox="0 0 20 20" fill="currentColor">
-      {/* Top arc body: 210°→330° clockwise (through 270° = top) */}
-      <path d="M 3.9 6.5 A 7 7 0 0 1 16.1 6.5 L 14.8 7.3 A 5.5 5.5 0 0 0 5.2 7.3 Z" />
-      {/* Top arrowhead — tangent at 330° points (0.5, 0.866) */}
-      <path d="M 14.8 7.3 L 17.4 5.8 L 17.1 8.2 Z" />
-      {/* Bottom arc body: 30°→150° clockwise (through 90° = bottom) — 180° mirror */}
-      <path d="M 16.1 13.5 A 7 7 0 0 1 3.9 13.5 L 5.2 12.7 A 5.5 5.5 0 0 0 14.8 12.7 Z" />
-      {/* Bottom arrowhead — tangent at 150° points (-0.5, -0.866) */}
-      <path d="M 5.2 12.7 L 2.6 14.2 L 2.9 11.8 Z" />
+    <svg width="28" height="28" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <polyline points="7,3.5 3.5,7 7,10.5" />
+      <path d="M3.5 7H12a4.5 4.5 0 010 9H7" />
     </svg>
   );
   const HintIcon = () => (
@@ -464,8 +459,8 @@ export default function App() {
         touchAction: "manipulation",
         overscrollBehavior: "none",
         WebkitUserSelect: "none",
+        // Bottom inset is handled by BottomControls
         paddingTop: "env(safe-area-inset-top, 0px)",
-        paddingBottom: "env(safe-area-inset-bottom, 0px)",
       }}
     >
       <Stars decor={!(BACKGROUNDS.find(b => b.id === backgroundId)?.url)} />

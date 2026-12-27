@@ -31,7 +31,7 @@ input[type=number] { -moz-appearance: textfield; }
 @keyframes confettiFall { 0%{transform:translateY(0) translateX(0) rotate(0);opacity:1} 100%{transform:translateY(100vh) translateX(var(--drift)) rotate(var(--rot));opacity:0} }
 @keyframes hintPulse    { 0%,100%{opacity:.4;transform:scale(1)} 50%{opacity:1;transform:scale(1.06)} }
 @keyframes fillUp       { 0%{transform:scaleY(0)} 100%{transform:scaleY(1)} }
-@keyframes drainOut     { 0%{transform:scaleY(1);opacity:1} 100%{transform:scaleY(0) translateY(-4px);opacity:0} }
+@keyframes drainOut     { 0%{transform:scaleY(1)} 100%{transform:scaleY(0)} }
 @keyframes levelIn      { 0%{opacity:0;transform:translateY(12px)} 100%{opacity:1;transform:translateY(0)} }
 @keyframes starPop      { 0%{transform:scale(0);opacity:0} 60%{transform:scale(1.3)} 100%{transform:scale(1);opacity:1} }
 @keyframes toastIn      { 0%{opacity:0;transform:translate(-50%,8px)} 100%{opacity:1;transform:translate(-50%,0)} }
@@ -57,20 +57,27 @@ input[type=number] { -moz-appearance: textfield; }
   pointer-events: none;
 }
 
-/* Bubbly outlined title (gradient fill + dark outline via ::before) */
+/* Bubbly outlined title: dark outline (::before) under a gradient fill
+   (::after). The gradient can't live on the element itself — its background
+   always paints below its pseudo-elements, so the outline would cover it. */
 .bubble-title {
   position: relative;
   display: inline-block;
-  background: linear-gradient(180deg, #d4b0ff 0%, #9b7bff 45%, #5a9dff 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
+  white-space: nowrap;
   -webkit-text-fill-color: transparent;
 }
-.bubble-title::before {
+.bubble-title::before,
+.bubble-title::after {
   content: attr(data-text);
   position: absolute;
   inset: 0;
-  z-index: -1;
+}
+.bubble-title::after {
+  background: linear-gradient(180deg, #d4b0ff 0%, #9b7bff 45%, #5a9dff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.bubble-title::before {
   -webkit-text-stroke: 9px #0a0820;
   -webkit-text-fill-color: #1a1060;
   text-shadow: 0 5px 0 #080416, 0 8px 20px rgba(0,0,0,0.55);

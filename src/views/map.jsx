@@ -107,7 +107,7 @@ export function LevelMap({ show, onClose, currentLevel, maxLevel, onSelectLevel 
                     }}>
                       {n}
                     </span>
-                    <span style={{ fontSize: "0.7em", opacity: 0.6 }}>🔒</span>
+                    <span style={{ fontSize: "0.85em", lineHeight: 1.2, opacity: 0.85 }}>🔒</span>
                   </div>
                 ) : (
                   <>

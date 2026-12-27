@@ -19,8 +19,8 @@ export function BottomControls({ controls }) {
           const ck = CANDY_MAP[btn.label] || 'sky';
           const ct = UI.candy.button[ck];
           return (
+            <div key={i} className="relative flex-1 flex" style={{ maxWidth: 80 }}>
             <button
-              key={i}
               onClick={btn.fn}
               disabled={btn.dis}
               aria-label={btn.label}
@@ -30,7 +30,6 @@ export function BottomControls({ controls }) {
                 border: "2px solid rgba(255,255,255,0.55)",
                 borderRadius: 18,
                 minHeight: 64,
-                maxWidth: 80,
                 gap: 4,
                 cursor: btn.dis ? "not-allowed" : "pointer",
                 opacity: btn.dis ? 0.35 : 1,
@@ -55,30 +54,31 @@ export function BottomControls({ controls }) {
               }}>
                 {btn.label}
               </span>
-
-              {/* Count badge */}
-              {btn.count != null && btn.count !== Infinity && (
-                <span
-                  className="absolute flex items-center justify-center"
-                  style={{
-                    top: -6, right: -6,
-                    minWidth: 20, height: 20,
-                    padding: "0 5px",
-                    borderRadius: UI.radius.pill,
-                    background: btn.count > 0 ? "#fff" : "rgba(255,255,255,0.25)",
-                    color: btn.count > 0 ? (ct.text || "#333") : "rgba(255,255,255,0.7)",
-                    fontSize: "0.72rem",
-                    fontWeight: 800,
-                    fontFamily: FONTS.default,
-                    boxShadow: "0 2px 5px rgba(0,0,0,0.30)",
-                    border: "1.5px solid rgba(255,255,255,0.5)",
-                    lineHeight: 1,
-                  }}
-                >
-                  ×{btn.count}
-                </span>
-              )}
             </button>
+
+            {/* Count badge — sibling, since .candy-btn clips its overflow */}
+            {btn.count != null && btn.count !== Infinity && (
+              <span
+                className="absolute flex items-center justify-center pointer-events-none"
+                style={{
+                  top: -6, right: -5, zIndex: 2,
+                  minWidth: 20, height: 20,
+                  padding: "0 5px",
+                  borderRadius: UI.radius.pill,
+                  background: btn.count > 0 ? "#fff" : "#5a5f8a",
+                  color: btn.count > 0 ? (ct.text || "#333") : "rgba(255,255,255,0.7)",
+                  fontSize: "0.72rem",
+                  fontWeight: 800,
+                  fontFamily: FONTS.default,
+                  boxShadow: "0 2px 5px rgba(0,0,0,0.30)",
+                  border: "1.5px solid rgba(255,255,255,0.5)",
+                  lineHeight: 1,
+                }}
+              >
+                ×{btn.count}
+              </span>
+            )}
+            </div>
           );
         })}
       </div>

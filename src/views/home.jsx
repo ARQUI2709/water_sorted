@@ -27,11 +27,11 @@ export function HomeScreen({
   const vh = typeof window !== "undefined" ? window.innerHeight : 720;
   const bw = Math.min(92, Math.round(vh * 0.12));
   const bh = Math.round(bw * 2.8);
-  const liqTop = Math.round(bh * 0.22);
-  const liqH = Math.round(bh * 0.73);
+  const liqTop = Math.round(bh * 0.20);
+  const liqH = bh - liqTop - Math.round(bh * 0.03);
   const liqInset = Math.round(bw * 0.07);
   const liqW = bw - liqInset * 2;
-  const sliceH = Math.round(liqH / 4);
+  const sliceH = liqH / 4;
 
   return (
     <div
@@ -43,7 +43,7 @@ export function HomeScreen({
         paddingBottom: "max(16px, env(safe-area-inset-bottom, 16px))",
       }}
     >
-      <Stars decor />
+      <Stars decor zIndex={-1} />
 
       {/* Top spacer */}
       <div className="flex-1" />
@@ -84,6 +84,7 @@ export function HomeScreen({
       {/* Title */}
       <h1
         data-text="WATER SORT"
+        aria-label="WATER SORT"
         className="bubble-title"
         style={{
           fontFamily: FONTS.orbitron,

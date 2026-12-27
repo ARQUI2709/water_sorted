@@ -264,7 +264,8 @@ export function findHint(bottles, revealed) {
 
 export function calculateLayout(totalBottles, vw, boardH) {
   const availW = vw - 16;
-  const availH = boardH - 16;
+  // Leaves headroom so a selected (lifted + glowing) bottle isn't clipped
+  const availH = boardH - 40;
   const gap = 6;
 
   let bestSize = 20, bestCols = totalBottles, bestRows = 1;
