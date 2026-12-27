@@ -56,7 +56,7 @@ export function ModalCard({
 
   return (
     <div
-      className="fixed inset-0 flex items-center justify-center px-6"
+      className="fixed inset-0 flex items-center justify-center px-6 py-4"
       style={{ zIndex, ...UI.backdrop }}
       onClick={backdropClose && onClose ? onClose : undefined}
     >
@@ -65,7 +65,7 @@ export function ModalCard({
         role="dialog"
         aria-modal="true"
         aria-label={ariaLabel || title}
-        className="p-6 w-full max-w-sm"
+        className="p-5 w-full max-w-sm max-h-full overflow-y-auto"
         style={{
           background: UI.panel,
           border: "1.5px solid rgba(255,255,255,0.18)",
@@ -76,7 +76,7 @@ export function ModalCard({
         onClick={e => e.stopPropagation()}
       >
         {title && (
-          <h3 className="font-bold text-center mb-4" style={{
+          <h3 className="font-bold text-center mb-3" style={{
             fontFamily: FONTS.orbitron,
             fontSize: UI.font.lg,
             color: UI.text.primary,
@@ -90,7 +90,7 @@ export function ModalCard({
         {showClose && onClose && (
           <button
             onClick={onClose}
-            className="candy-btn w-full py-2.5 font-bold active:scale-95"
+            className="candy-btn w-full py-2.5 mb-1.5 font-bold active:scale-95"
             style={{
               background: UI.candy.button.green.grad,
               color: "#fff",

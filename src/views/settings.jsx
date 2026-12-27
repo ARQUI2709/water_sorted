@@ -23,7 +23,7 @@ function ToggleRow({ icon, label, on, onToggle }) {
     <button
       onClick={onToggle}
       aria-pressed={on}
-      className="w-full flex items-center justify-between py-2.5 px-3 mb-2 active:scale-95"
+      className="w-full flex items-center justify-between py-2 px-3 mb-2 active:scale-95"
       style={{
         background: UI.surface.base,
         border: UI.border.subtle,
@@ -89,7 +89,7 @@ export function SettingsModal({
               key={t.key}
               onClick={() => onChangeDifficulty(t.key)}
               aria-pressed={active}
-              className="candy-btn flex-1 flex flex-col items-center py-3 active:scale-95"
+              className={`${active ? "candy-btn " : ""}flex-1 flex flex-col items-center py-2.5 px-1 active:scale-95`}
               style={{
                 background: active ? t.grad : "rgba(255,255,255,0.10)",
                 border: active ? "2px solid rgba(255,255,255,0.50)" : "1.5px solid rgba(255,255,255,0.22)",
@@ -104,14 +104,16 @@ export function SettingsModal({
                 fontSize: UI.font.sm,
                 fontWeight: 700,
                 color: active ? "#fff" : UI.text.secondary,
-                textShadow: active ? "0 1px 0 rgba(0,0,0,0.25)" : "none",
+                textShadow: active ? "0 1px 2px rgba(0,0,0,0.55)" : "none",
               }}>
                 {t.label}
               </span>
               <span style={{
                 fontSize: UI.font.xs,
                 fontFamily: FONTS.default,
-                color: active ? "rgba(255,255,255,0.75)" : UI.text.muted,
+                color: active ? "rgba(20,16,60,0.80)" : UI.text.muted,
+                fontWeight: active ? 700 : 500,
+                lineHeight: 1.2,
                 marginTop: 3,
               }}>
                 {t.desc}
@@ -123,14 +125,14 @@ export function SettingsModal({
 
       <div style={{
         fontSize: UI.font.xs, fontFamily: FONTS.default,
-        color: UI.text.muted, marginBottom: 16,
+        color: UI.text.muted, marginBottom: 12,
       }}>
-        Applies from the next level — the current level keeps its layout.
+        Applies from the next level.
       </div>
 
       {/* Background */}
       <SectionLabel>Background</SectionLabel>
-      <div className="grid grid-cols-3 gap-2 mb-5">
+      <div className="grid grid-cols-3 gap-2 mb-3">
         {BACKGROUNDS.map(bg => {
           const active = backgroundId === bg.id;
           return (
@@ -138,7 +140,7 @@ export function SettingsModal({
               key={bg.id}
               onClick={() => onChangeBackground(bg.id)}
               aria-pressed={active}
-              className="active:scale-95 text-center flex flex-col items-center justify-center gap-2"
+              className="active:scale-95 text-center flex flex-col items-center justify-center gap-1"
               style={{
                 background: active ? UI.surface.active : "rgba(255,255,255,0.08)",
                 border: active ? "2px solid rgba(100,200,255,0.55)" : "1.5px solid rgba(255,255,255,0.18)",
@@ -146,8 +148,8 @@ export function SettingsModal({
                 transition: "all 0.15s ease",
                 boxShadow: active ? "0 0 12px rgba(80,160,255,0.35)" : "none",
                 cursor: "pointer",
-                padding: "12px 6px",
-                minHeight: 76,
+                padding: "7px 6px",
+                minHeight: 62,
               }}
             >
               <div style={{
@@ -158,7 +160,7 @@ export function SettingsModal({
               }}>
                 {bg.name}
               </div>
-              <span style={{ fontSize: "2rem", lineHeight: 1 }}>{bg.icon}</span>
+              <span style={{ fontSize: "1.6rem", lineHeight: 1 }}>{bg.icon}</span>
             </button>
           );
         })}
@@ -167,12 +169,10 @@ export function SettingsModal({
       {/* Preferences */}
       <SectionLabel>Preferences</SectionLabel>
       <ToggleRow icon="🔊" label="Sound" on={!muted} onToggle={onToggleMuted} />
-      <ToggleRow icon="◑" label="Colorblind patterns" on={patMode} onToggle={onTogglePatMode} />
-
-      <div style={{ height: 8 }} />
+      <ToggleRow icon="🎨" label="Colorblind patterns" on={patMode} onToggle={onTogglePatMode} />
 
       {/* Achievements + How to Play — side by side */}
-      <div className="flex gap-2 mb-2">
+      <div className="flex gap-2 mt-3 mb-3.5">
         {onOpenAchievements && (
           <button
             onClick={onOpenAchievements}

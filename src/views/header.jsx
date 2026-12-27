@@ -16,7 +16,7 @@ export function Header({
   const hiddenLabel = hiddenCount === 0 ? null : hiddenCount >= 3 ? "TOP" : `H${hiddenCount}`;
 
   const chipStyle = {
-    background: "rgba(8,12,44,0.75)",
+    background: UI.surface.chip,
     border: "1.5px solid rgba(255,255,255,0.20)",
     borderRadius: UI.radius.pill,
     color: UI.text.secondary,
@@ -35,9 +35,9 @@ export function Header({
 
   return (
     <div className="w-full px-3 pt-2 pb-1 shrink-0" style={{ position: "relative", zIndex: UI.z.chrome }}>
-      <div className="flex items-center justify-between gap-2 max-w-3xl mx-auto" style={{ height: 62 }}>
+      <div className="flex items-center justify-between gap-2 max-w-3xl mx-auto" style={{ height: 38 }}>
 
-        {/* Left: level chip + status chip */}
+        {/* Left: level chip + difficulty dot */}
         <div className="flex items-center gap-2 min-w-0">
           <button
             onClick={onOpenMap}
@@ -54,10 +54,6 @@ export function Header({
             </span>
             <span style={{ color: UI.text.muted, fontSize: UI.font.xs, lineHeight: 1 }}>▸</span>
           </button>
-
-          <span style={{ ...chipStyle, overflow: "hidden", textOverflow: "ellipsis" }}>
-            {statusParts.join(" · ")}
-          </span>
 
           {/* Difficulty dot */}
           <span
@@ -86,7 +82,7 @@ export function Header({
 
         {/* Right: settings gear + timer chip + progress ring */}
         <div className="flex items-center gap-2 shrink-0">
-          <IconButton icon="⚙" ariaLabel="Settings" onClick={onOpenSettings} size={34} />
+          <IconButton icon="⚙" ariaLabel="Settings" onClick={onOpenSettings} size={34} style={{ background: UI.surface.chip }} />
 
           {/* Timer chip — fixed width prevents reflow on digit change */}
           <span style={{
@@ -101,10 +97,11 @@ export function Header({
           </span>
 
           <div className="relative" style={{ width: 32, height: 32 }}>
-            <svg width="32" height="32" viewBox="0 0 32 32">
+            <svg width="32" height="32" viewBox="0 0 32 32" style={{ background: UI.surface.chip, borderRadius: "50%" }}>
               <circle cx="16" cy="16" r="13" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="2.5" />
               <circle
                 cx="16" cy="16" r="13" fill="none" stroke={UI.accent.gold} strokeWidth="2.5"
+                opacity={doneCount > 0 ? 1 : 0}
                 strokeDasharray={`${(doneCount / Math.max(1, numColors)) * 81.7} 81.7`}
                 strokeLinecap="round" transform="rotate(-90 16 16)"
                 style={{ transition: "stroke-dasharray 0.4s ease" }}
@@ -118,6 +115,13 @@ export function Header({
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Status row — full width, so stars and streak never get truncated */}
+      <div className="flex justify-center" style={{ marginTop: 2 }}>
+        <span style={{ ...chipStyle, padding: "1px 12px" }}>
+          {statusParts.join(" · ")}
+        </span>
       </div>
     </div>
   );
