@@ -4,7 +4,7 @@
 
 import React from 'react';
 import { FONTS, MAIN_COLORS, UI, candy3d } from '../constants.js';
-import { Stars, BottleGlass } from '../components.jsx';
+import { Stars, BottleArt } from '../components.jsx';
 import { Icon } from '../components/icons.jsx';
 import { MODES } from '../modes.js';
 import Footer from '../components/Footer.jsx';
@@ -29,12 +29,6 @@ export function HomeScreen({
   // Decorative bottle dimensions — scales down on short viewports
   const vh = typeof window !== "undefined" ? window.innerHeight : 720;
   const bw = Math.min(92, Math.round(vh * 0.12));
-  const bh = Math.round(bw * 2.8);
-  const liqTop = Math.round(bh * 0.20);
-  const liqH = bh - liqTop - Math.round(bh * 0.03);
-  const liqInset = Math.round(bw * 0.07);
-  const liqW = bw - liqInset * 2;
-  const sliceH = liqH / 4;
 
   return (
     <div
@@ -52,37 +46,11 @@ export function HomeScreen({
       <div className="flex-1" />
 
       {/* Animated bottle */}
-      <div className="relative" style={{
-        width: bw,
-        height: bh,
-        animation: "float 3s ease-in-out infinite",
-        marginBottom: 16,
-        zIndex: 2,
-      }}>
-        <div className="absolute overflow-hidden" style={{
-          width: liqW,
-          left: liqInset,
-          top: liqTop,
-          height: liqH,
-          borderRadius: `0 0 ${Math.round(bw * 0.30)}px ${Math.round(bw * 0.30)}px`,
-          zIndex: 1,
-        }}>
-          <div className="absolute bottom-0 left-0 right-0 flex flex-col-reverse">
-            {[MAIN_COLORS[2], MAIN_COLORS[1], MAIN_COLORS[0], MAIN_COLORS[0]].map((color, i) => (
-              <div key={i} className="relative" style={{ height: sliceH, backgroundColor: color }}>
-                {i === 3 && (
-                  <div className="absolute top-0 left-0 right-0" style={{
-                    height: 3,
-                    background: "linear-gradient(90deg, transparent, rgba(255,255,255,0.3) 30%, rgba(255,255,255,0.4) 50%, rgba(255,255,255,0.3) 70%, transparent)",
-                    animation: "wave 3s ease-in-out infinite",
-                  }} />
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-        <BottleGlass w={bw} h={bh} />
-      </div>
+      <BottleArt
+        w={bw}
+        colors={[MAIN_COLORS[2], MAIN_COLORS[1], MAIN_COLORS[0], MAIN_COLORS[0]]}
+        style={{ animation: "float 3s ease-in-out infinite", marginBottom: 16, zIndex: 2 }}
+      />
 
       {/* Title */}
       <h1

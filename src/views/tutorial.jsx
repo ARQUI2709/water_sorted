@@ -4,57 +4,15 @@
 
 import React from 'react';
 import { FONTS, UI, MAIN_COLORS, candy3d } from '../constants.js';
+import { BottleArt } from '../components.jsx';
 import { Icon, StarRow } from '../components/icons.jsx';
 import { ModalCard } from '../components/chrome.jsx';
 
-const BOTTLE_BODY = "M23,16 L18,30 C10,42 9,50 9,60 L9,106 Q9,122 32,122 Q55,122 55,106 L55,60 C55,50 54,42 46,30 L41,16 Z";
-const INTERIOR_BOTTOM = 122;
-const INTERIOR_HEIGHT = 106; // y=16 to y=122
-
-function TutorialBottle({ slices = [], capacity = 4, id, highlight }) {
-  const clipId = `tcb-${id}`;
-  const glossId = `tcg-${id}`;
-  const sliceH = INTERIOR_HEIGHT / capacity;
-
+function TutorialBottle({ slices, highlight }) {
   return (
-    <svg width="64" height="132" viewBox="0 0 64 132" style={{
+    <BottleArt w={48} colors={slices} style={{
       filter: highlight ? "drop-shadow(0 0 12px rgba(255,255,255,0.45))" : "none",
-    }}>
-      <defs>
-        <clipPath id={clipId}>
-          <path d={BOTTLE_BODY} />
-        </clipPath>
-        <linearGradient id={glossId} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="rgba(255,255,255,0.28)" />
-          <stop offset="0.4" stopColor="rgba(255,255,255,0.07)" />
-          <stop offset="1" stopColor="rgba(0,0,0,0)" />
-        </linearGradient>
-      </defs>
-
-      {/* Liquid slices — slices[0] is the bottom-most */}
-      {slices.map((color, i) => (
-        <rect
-          key={i}
-          x={0} y={INTERIOR_BOTTOM - (i + 1) * sliceH}
-          width={64} height={sliceH}
-          fill={color || "transparent"}
-          clipPath={`url(#${clipId})`}
-        />
-      ))}
-
-      {/* Glass gloss */}
-      <rect x={0} y={0} width={64} height={132}
-        fill={`url(#${glossId})`} clipPath={`url(#${clipId})`} />
-
-      {/* Bottle body outline */}
-      <path d={BOTTLE_BODY} fill="none"
-        stroke="rgba(255,255,255,0.60)" strokeWidth="2.5" strokeLinejoin="round" />
-
-      {/* Neck */}
-      <rect x="22" y="2" width="20" height="16" rx="4"
-        fill="rgba(255,255,255,0.05)"
-        stroke="rgba(255,255,255,0.60)" strokeWidth="2.5" />
-    </svg>
+    }} />
   );
 }
 
@@ -67,9 +25,9 @@ const STEPS = [
     body: "Toca una botella para seleccionarla, luego toca otra para verter. Solo puedes verter sobre el mismo color o en una botella vacía.",
     art: (
       <div className="flex items-center justify-center gap-4">
-        <TutorialBottle slices={[BLUE, RED, RED]} id="s1a" highlight />
+        <TutorialBottle slices={[BLUE, RED, RED]} highlight />
         <Icon name="arrow" size={26} color={UI.text.secondary} />
-        <TutorialBottle slices={[RED]} id="s1b" />
+        <TutorialBottle slices={[RED]} />
       </div>
     ),
   },
@@ -78,9 +36,9 @@ const STEPS = [
     body: "Llena cada botella con un solo color para completarla. Ordena cada color para ganar el nivel.",
     art: (
       <div className="flex items-center justify-center gap-4">
-        <TutorialBottle slices={[RED, RED, RED, RED]} id="s2a" highlight />
+        <TutorialBottle slices={[RED, RED, RED, RED]} highlight />
         <Icon name="check" size={32} color="#3fd68f" />
-        <TutorialBottle slices={[BLUE, BLUE, BLUE, BLUE]} id="s2b" highlight />
+        <TutorialBottle slices={[BLUE, BLUE, BLUE, BLUE]} highlight />
       </div>
     ),
   },
