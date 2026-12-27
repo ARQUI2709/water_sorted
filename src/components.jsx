@@ -249,13 +249,16 @@ export function BottleArt({ w, colors, style }) {
   );
 }
 
-function LiquidSurface({ sliceH }) {
+// `delay`: keep the highlight hidden while other liquid still sits on top
+function LiquidSurface({ sliceH, delay = 0 }) {
   return (
+    <div className="absolute inset-0" style={{ animation: delay ? `surfaceIn 0.05s ${delay}s both` : "none" }}>
     <div className="absolute top-0 left-0 right-0" style={{
       height: Math.max(2, sliceH * 0.1),
       background: "linear-gradient(90deg, transparent, rgba(255,255,255,0.3) 30%, rgba(255,255,255,0.4) 50%, rgba(255,255,255,0.3) 70%, transparent)",
       animation: "wave 3s ease-in-out infinite",
     }} />
+    </div>
   );
 }
 
@@ -278,8 +281,6 @@ export function Bottle({
   const { top: liquidTop, height: liquidH } = liquidBox(imgH);
   // Fractional on purpose: rounding would leave a gap or overflow at the top
   const sliceH = liquidH / BOTTLE_CAPACITY;
-  // Slices of one pour animate back to back, in sync on both bottles
-  const pourStep = POUR_SECONDS / Math.max(1, (pourIn || pourOut)?.count || 1);
 
   return (
     <button
@@ -315,19 +316,23 @@ export function Bottle({
             const visible = hiddenCount === 0 || (revealedArr && revealedArr[i]);
             const bg = visible ? getColor(colorIndex) : "#1a1e50";
             const isTop = i === segments.length - 1;
-                  const fillIdx = pourIn ? i - (segments.length - pourIn.count) : -1;
+            const pouredIn = pourIn && i >= segments.length - pourIn.count;
 
             return (
               <div key={i} className="relative shrink-0" style={{
                 height: sliceH,
                 backgroundColor: bg,
-                boxShadow: `0 1px 0 ${bg}`, // hides the sub-pixel seam between slices
-                ...(fillIdx >= 0 ? {
-                  animation: `fillUp ${pourStep}s linear ${fillIdx * pourStep}s both`,
-                  transformOrigin: "bottom",
+                // Lower slices paint on top: their 1px shadow hides the sub-pixel
+                // seam above, and poured liquid rises from behind them.
+                zIndex: segments.length - i,
+                boxShadow: isTop ? "none" : `0 -1px 0 ${bg}`,
+                // The whole pour moves as one block: same offset and timing
+                ...(pouredIn ? {
+                  "--pour": `${pourIn.count * sliceH}px`,
+                  animation: `pourRise ${POUR_SECONDS}s linear both`,
                 } : {}),
               }}>
-                {isTop && visible && <LiquidSurface sliceH={sliceH} />}
+                {isTop && visible && <LiquidSurface sliceH={sliceH} delay={pourOut ? POUR_SECONDS : 0} />}
                 {visible && patMode && (
                   <div className="absolute inset-0 flex items-center justify-center" style={{
                     color: "rgba(0,0,0,0.25)",
@@ -355,18 +360,16 @@ export function Bottle({
           })}
 
           {/* Drain overlay — liquid that just left this bottle drains down to the new top */}
-          {pourOut && pourOut.count > 0 &&
-            Array.from({ length: pourOut.count }, (_, di) => {
-                      return (
-                <div key={`d${pourOut.key}-${di}`} className="pointer-events-none shrink-0" style={{
-                  height: sliceH,
-                  backgroundColor: getColor(pourOut.color),
-                  animation: `drainOut ${pourStep}s linear ${(pourOut.count - 1 - di) * pourStep}s both`,
-                  transformOrigin: "bottom",
-                }} />
-              );
-            })
-          }
+          {pourOut && pourOut.count > 0 && (
+            <div key={`d${pourOut.key}`} className="relative pointer-events-none shrink-0" style={{
+              height: sliceH * pourOut.count,
+              backgroundColor: getColor(pourOut.color),
+              animation: `pourDrain ${POUR_SECONDS}s linear both`,
+              zIndex: 0,
+            }}>
+              <LiquidSurface sliceH={sliceH} />
+            </div>
+          )}
 
           {/* Ghost pour preview */}
           {ghostCount > 0 && ghostColor !== null &&
