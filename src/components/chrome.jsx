@@ -4,6 +4,7 @@
 
 import React from 'react';
 import { FONTS, UI, candy3d } from '../constants.js';
+import { Icon } from './icons.jsx';
 import { useFocusTrap } from '../hooks.js';
 
 // --------------------------------------------
@@ -26,7 +27,7 @@ export function IconButton({ icon, label, onClick, size = 44, ariaLabel, style }
         ...style,
       }}
     >
-      <span style={{ fontSize: size * (label ? 0.32 : 0.4), lineHeight: 1, color: UI.text.secondary }}>
+      <span style={{ fontSize: size * (label ? 0.32 : 0.4), lineHeight: 0, color: UI.text.secondary }}>
         {icon}
       </span>
       {label && (
@@ -140,7 +141,7 @@ export function FullScreenPanel({ show, onClose, title, titleGradient = UI.title
         }}>
           {title}
         </h2>
-        <IconButton icon="✕" ariaLabel="Close" onClick={onClose} size={40} />
+        <IconButton icon={<Icon name="close" size={18} strokeWidth={2.6} />} ariaLabel="Close" onClick={onClose} size={40} />
       </div>
 
       {children}

@@ -4,6 +4,7 @@
 
 import React from 'react';
 import { FONTS, BACKGROUNDS, UI, candy3d } from '../constants.js';
+import { Icon } from '../components/icons.jsx';
 import { ModalCard } from '../components/chrome.jsx';
 
 function SectionLabel({ children }) {
@@ -32,11 +33,11 @@ function ToggleRow({ icon, label, on, onToggle }) {
         cursor: "pointer",
       }}
     >
-      <span style={{
+      <span className="flex items-center gap-2" style={{
         fontFamily: FONTS.default, fontSize: UI.font.md, fontWeight: 600,
         color: UI.text.secondary,
       }}>
-        {icon} {label}
+        <Icon name={icon} size={18} /> {label}
       </span>
       {/* Sliding switch */}
       <div style={{
@@ -69,7 +70,7 @@ export function SettingsModal({
   backgroundId, onChangeBackground,
   muted, onToggleMuted,
   patMode, onTogglePatMode,
-  onOpenAchievements, onOpenTutorial,
+  onOpenAchievements, onOpenTutorial, daily,
 }) {
   const tiers = [
     { key: 'easy',   label: 'EASY',   grad: "linear-gradient(180deg,#b8d8ff,#4ca8f5)", edge: "#1a5fb4", active: "#4ca8f5", desc: 'More empty bottles' },
@@ -127,7 +128,7 @@ export function SettingsModal({
         fontSize: UI.font.xs, fontFamily: FONTS.default,
         color: UI.text.muted, marginBottom: 12,
       }}>
-        Applies from the next level.
+        {daily ? "The daily puzzle is the same for everyone; this applies to the other modes." : "Changing it restarts the current level."}
       </div>
 
       {/* Background */}
@@ -160,7 +161,7 @@ export function SettingsModal({
               }}>
                 {bg.name}
               </div>
-              <span style={{ fontSize: "1.6rem", lineHeight: 1 }}>{bg.icon}</span>
+              <Icon name={bg.icon} size={27} color={bg.tint} />
             </button>
           );
         })}
@@ -168,8 +169,8 @@ export function SettingsModal({
 
       {/* Preferences */}
       <SectionLabel>Preferences</SectionLabel>
-      <ToggleRow icon="🔊" label="Sound" on={!muted} onToggle={onToggleMuted} />
-      <ToggleRow icon="🎨" label="Colorblind patterns" on={patMode} onToggle={onTogglePatMode} />
+      <ToggleRow icon={muted ? "muted" : "sound"} label="Sound" on={!muted} onToggle={onToggleMuted} />
+      <ToggleRow icon="palette" label="Colorblind patterns" on={patMode} onToggle={onTogglePatMode} />
 
       {/* Achievements + How to Play — side by side */}
       <div className="flex gap-2 mt-3 mb-3.5">
@@ -189,7 +190,7 @@ export function SettingsModal({
               fontWeight: 700,
             }}
           >
-            🏆 Achievements
+            <Icon name="trophy" size={16} /> Achievements
           </button>
         )}
         {onOpenTutorial && (
@@ -208,7 +209,7 @@ export function SettingsModal({
               fontWeight: 700,
             }}
           >
-            ❓ How to Play
+            <Icon name="help" size={16} /> How to Play
           </button>
         )}
       </div>

@@ -2,9 +2,14 @@
 // LOCAL STORAGE HELPERS
 // ============================================
 
+import { MODES, previousDayKey } from './modes.js';
+
 // All keys are namespaced to avoid collisions with other apps served
 // from the same origin (e.g. other projects on usuario.github.io).
 const PREFIX = 'wsp:';
+
+// Per-mode progress. Classic keeps the original un-prefixed keys.
+const modeKey = (mode, key) => (!mode || mode === 'classic') ? key : `${mode}:${key}`;
 
 export function storageGet(key, defaultValue) {
   try {
@@ -61,13 +66,13 @@ export function migrateStorage() {
 
 // --- Per-level best moves ---
 
-export function getBestMoves(level) {
-  return parseInt(storageGet(`wb${level}`, 0)) || 0;
+export function getBestMoves(level, mode) {
+  return parseInt(storageGet(modeKey(mode, `wb${level}`), 0)) || 0;
 }
 
-export function saveBestMoves(level, moves) {
-  const previous = getBestMoves(level);
-  if (!previous || moves < previous) storageSet(`wb${level}`, moves);
+export function saveBestMoves(level, moves, mode) {
+  const previous = getBestMoves(level, mode);
+  if (!previous || moves < previous) storageSet(modeKey(mode, `wb${level}`), moves);
 }
 
 // --- Win streak ---
@@ -99,23 +104,59 @@ export function savePatternMode(value) { storageSet('wpat', value ? '1' : '0'); 
 // level ever reached. They differ when an earlier level is replayed from the
 // map — locking and achievements must use `maxlevel`, never the current one.
 
-export function getSavedLevel() { return parseInt(storageGet('wsp_level', 1)) || 1; }
-export function saveLevel(level) { storageSet('wsp_level', level); }
+export function getSavedLevel(mode) { return parseInt(storageGet(modeKey(mode, 'wsp_level'), 1)) || 1; }
+export function saveLevel(level, mode) { storageSet(modeKey(mode, 'wsp_level'), level); }
 
-export function getMaxLevel() {
-  const stored = parseInt(storageGet('maxlevel', 1)) || 1;
-  return Math.max(stored, getSavedLevel());
+export function getMaxLevel(mode) {
+  const stored = parseInt(storageGet(modeKey(mode, 'maxlevel'), 1)) || 1;
+  return Math.max(stored, getSavedLevel(mode));
 }
-export function saveMaxLevel(level) {
-  if (level > (parseInt(storageGet('maxlevel', 0)) || 0)) storageSet('maxlevel', level);
+export function saveMaxLevel(level, mode) {
+  const key = modeKey(mode, 'maxlevel');
+  if (level > (parseInt(storageGet(key, 0)) || 0)) storageSet(key, level);
 }
 
 // --- Stars ---
 
-export function getBestStars(level) { return parseInt(storageGet(`wstar${level}`, 0)) || 0; }
-export function saveBestStars(level, stars) {
-  const prev = getBestStars(level);
-  if (stars > prev) storageSet(`wstar${level}`, stars);
+export function getBestStars(level, mode) { return parseInt(storageGet(modeKey(mode, `wstar${level}`), 0)) || 0; }
+export function saveBestStars(level, stars, mode) {
+  const prev = getBestStars(level, mode);
+  if (stars > prev) storageSet(modeKey(mode, `wstar${level}`), stars);
+}
+
+// --- Game mode ---
+
+export function getMode() {
+  const saved = storageGet('wmode', 'classic');
+  return Object.hasOwn(MODES, saved) ? saved : 'classic';
+}
+export function saveMode(value) { storageSet('wmode', value); }
+
+// --- Daily puzzle --- (`day` is a dayKey(), only the latest result is kept)
+
+export function getDailyResult(day) {
+  try {
+    const r = JSON.parse(storageGet('wdaily', 'null'));
+    return r && r.day === day ? r : null;
+  } catch {
+    return null;
+  }
+}
+
+export function getDailyStreak(today) {
+  try {
+    const r = JSON.parse(storageGet('wdaily', 'null'));
+    return r && (r.day === today || r.day === previousDayKey(today)) ? r.streak : 0;
+  } catch {
+    return 0;
+  }
+}
+
+export function saveDailyResult(day, moves, stars) {
+  const prev = getDailyResult(day);
+  storageSet('wdaily', JSON.stringify(prev
+    ? { ...prev, moves: Math.min(prev.moves, moves), stars: Math.max(prev.stars, stars) }
+    : { day, moves, stars, streak: getDailyStreak(day) + 1 }));
 }
 
 // --- Difficulty ---

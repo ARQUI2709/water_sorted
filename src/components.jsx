@@ -3,6 +3,7 @@
 // ============================================
 
 import React from 'react';
+import { Icon } from './components/icons.jsx';
 import { BOTTLE_CAPACITY, MAIN_COLORS, COLOR_NAMES, PATTERNS, FONTS, UI, getColor, candy3d } from './constants.js';
 
 // --------------------------------------------
@@ -152,10 +153,32 @@ export function Confetti() {
 }
 
 // --------------------------------------------
+// Bottle geometry — one silhouette shared by the glass and the liquid clip
+// --------------------------------------------
+export const BOTTLE_RATIO = 2.8; // height / width
+
+// Path on a 100×280 grid multiplied by `k`; `i` insets it (for the liquid)
+function bottlePath(i = 0, k = 1) {
+  const n = v => +(v * k).toFixed(2);
+  const p = (x, y) => `${n(x)},${n(y)}`;
+  const l = 5 + i, r = 95 - i, nl = 34 + i, nr = 66 - i, bot = 274 - i;
+  return `M ${p(nl, 14)} L ${p(nl, 30)} C ${p(nl, 45)} ${p(l, 42)} ${p(l, 70)} L ${p(l, 240)} `
+    + `C ${p(l, 263)} ${p(17 + i, bot)} ${p(38, bot)} L ${p(62, bot)} `
+    + `C ${p(83 - i, bot)} ${p(r, 263)} ${p(r, 240)} L ${p(r, 70)} C ${p(r, 42)} ${p(nr, 45)} ${p(nr, 30)} L ${p(nr, 14)} Z`;
+}
+
+const GLASS_PATH = bottlePath();
+const INNER_PATH = bottlePath(4.5);
+
+// CSS clip that makes liquid follow the inside of the glass
+const liquidClip = (w) => `path("${bottlePath(4.5, w / 100)}")`;
+
+// --------------------------------------------
 // BottleGlass — pure SVG glossy glass overlay
 // Render over the liquid container; z-index 2 so it overlays liquid.
 // --------------------------------------------
 export function BottleGlass({ w, h }) {
+  const id = React.useId();
   return (
     <svg
       width={w}
@@ -165,37 +188,74 @@ export function BottleGlass({ w, h }) {
       style={{ zIndex: 2 }}
       aria-hidden="true"
     >
-      {/* Outer glass body — light fill + white stroke */}
-      <path
-        d="M 27,4 L 73,4 Q 75,4 74,9 L 70,30 Q 79,32 85,39 L 91,50 Q 94,64 94,72 L 94,237 Q 94,267 62,271 L 38,271 Q 6,267 6,237 L 6,72 Q 6,64 9,50 L 15,39 Q 21,32 30,30 L 26,9 Q 25,4 27,4 Z"
-        fill="rgba(255,255,255,0.07)"
-        stroke="rgba(255,255,255,0.68)"
-        strokeWidth="3.5"
-        strokeLinejoin="round"
-      />
-      {/* Inner depth line */}
-      <path
-        d="M 27,4 L 73,4 Q 75,4 74,9 L 70,30 Q 79,32 85,39 L 91,50 Q 94,64 94,72 L 94,237 Q 94,267 62,271 L 38,271 Q 6,267 6,237 L 6,72 Q 6,64 9,50 L 15,39 Q 21,32 30,30 L 26,9 Q 25,4 27,4 Z"
-        fill="none"
-        stroke="rgba(10,14,60,0.28)"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-        transform="translate(1,1)"
-      />
+      <defs>
+        {/* Cylinder shading: light on the left, darker towards the right edge */}
+        <linearGradient id={id} x1="0" x2="1" y1="0" y2="0">
+          <stop offset="0" stopColor="#fff" stopOpacity="0.22" />
+          <stop offset="0.3" stopColor="#fff" stopOpacity="0.05" />
+          <stop offset="0.7" stopColor="#0a0e3c" stopOpacity="0.02" />
+          <stop offset="1" stopColor="#0a0e3c" stopOpacity="0.26" />
+        </linearGradient>
+      </defs>
 
-      {/* Left gloss stripe */}
-      <rect x="10" y="72" width="9" height="158" rx="4" ry="4"
-        fill="rgba(255,255,255,0.28)"
-      />
-      {/* Neck gloss dot */}
-      <ellipse cx="15" cy="52" rx="6" ry="4"
-        fill="rgba(255,255,255,0.20)"
-      />
-      {/* Bottom inner shadow */}
-      <ellipse cx="50" cy="259" rx="31" ry="9"
-        fill="rgba(0,0,0,0.18)"
-      />
+      {/* Body */}
+      <path d={GLASS_PATH} fill="rgba(255,255,255,0.06)" />
+      <path d={INNER_PATH} fill={`url(#${id})`} />
+      <path d={GLASS_PATH} fill="none" stroke="rgba(255,255,255,0.72)" strokeWidth="3.2" strokeLinejoin="round" />
+
+      {/* Rolled lip */}
+      <rect x="27" y="4" width="46" height="12" rx="6"
+        fill="#59609a" stroke="rgba(255,255,255,0.85)" strokeWidth="3" />
+      <path d="M 34,8.5 H 50" stroke="rgba(255,255,255,0.6)" strokeWidth="2.2" strokeLinecap="round" />
+
+      {/* Highlights: shoulder curve + long stripe on the left, thin one on the right */}
+      <path d="M 18,64 C 19,55 24,51 31,47" fill="none" stroke="rgba(255,255,255,0.55)" strokeWidth="4.5" strokeLinecap="round" />
+      <path d="M 18,80 V 208" stroke="rgba(255,255,255,0.34)" strokeWidth="6.5" strokeLinecap="round" />
+      <path d="M 18,221 V 229" stroke="rgba(255,255,255,0.34)" strokeWidth="6.5" strokeLinecap="round" />
+      <path d="M 85.5,90 V 236" stroke="rgba(255,255,255,0.14)" strokeWidth="2.5" strokeLinecap="round" />
+      {/* Light caught in the thick base */}
+      <path d="M 32,264.5 C 42,267 58,267 68,264.5" fill="none" stroke="rgba(255,255,255,0.28)" strokeWidth="2.5" strokeLinecap="round" />
     </svg>
+  );
+}
+
+// Vertical span of the liquid inside a bottle of height h
+function liquidBox(h) {
+  const top = Math.round(h * 0.2);
+  return { top, height: h - top - Math.round(h * 0.035) };
+}
+
+// --------------------------------------------
+// BottleArt — static bottle for the home screen and tutorial
+// colors[0] is the bottom-most layer
+// --------------------------------------------
+export function BottleArt({ w, colors, style }) {
+  const h = Math.round(w * BOTTLE_RATIO);
+  const { top, height } = liquidBox(h);
+  const sliceH = height / BOTTLE_CAPACITY;
+  return (
+    <div className="relative shrink-0" style={{ width: w, height: h, ...style }}>
+      <div className="absolute inset-0" style={{ clipPath: liquidClip(w), zIndex: 1 }}>
+        <div className="absolute left-0 right-0 flex flex-col-reverse" style={{ top, height }}>
+          {colors.map((color, i) => (
+            <div key={i} className="relative shrink-0" style={{ height: sliceH, backgroundColor: color, boxShadow: `0 1px 0 ${color}` }}>
+              {i === colors.length - 1 && <LiquidSurface sliceH={sliceH} />}
+            </div>
+          ))}
+        </div>
+      </div>
+      <BottleGlass w={w} h={h} />
+    </div>
+  );
+}
+
+function LiquidSurface({ sliceH }) {
+  return (
+    <div className="absolute top-0 left-0 right-0" style={{
+      height: Math.max(2, sliceH * 0.1),
+      background: "linear-gradient(90deg, transparent, rgba(255,255,255,0.3) 30%, rgba(255,255,255,0.4) 50%, rgba(255,255,255,0.3) 70%, transparent)",
+      animation: "wave 3s ease-in-out infinite",
+    }} />
   );
 }
 
@@ -214,12 +274,8 @@ export function Bottle({
   const doneColor = completed ? getColor(segments[0]) : null;
 
   const imgW = w;
-  const imgH = Math.round(w * 2.8);
-  const liquidTop = Math.round(imgH * 0.20);
-  const liquidBot = Math.round(imgH * 0.03);
-  const liquidH = imgH - liquidTop - liquidBot;
-  const liqInset = Math.round(w * 0.07);
-  const liqW = w - liqInset * 2;
+  const imgH = Math.round(w * BOTTLE_RATIO);
+  const { top: liquidTop, height: liquidH } = liquidBox(imgH);
   // Fractional on purpose: rounding would leave a gap or overflow at the top
   const sliceH = liquidH / BOTTLE_CAPACITY;
   // Slices of one pour animate back to back, in sync on both bottles
@@ -253,18 +309,8 @@ export function Bottle({
       }}
     >
       {/* Liquid segments */}
-      <div
-        className="absolute overflow-hidden"
-        style={{
-          width: liqW,
-          left: liqInset,
-          top: liquidTop,
-          height: liquidH,
-          borderRadius: `0 0 ${Math.round(w * 0.30)}px ${Math.round(w * 0.30)}px`,
-          zIndex: 1,
-        }}
-      >
-        <div className="absolute bottom-0 left-0 right-0 flex flex-col-reverse">
+      <div className="absolute inset-0" style={{ clipPath: liquidClip(imgW), zIndex: 1 }}>
+        <div className="absolute left-0 right-0 flex flex-col-reverse" style={{ top: liquidTop, height: liquidH }}>
           {segments.map((colorIndex, i) => {
             const visible = hiddenCount === 0 || (revealedArr && revealedArr[i]);
             const bg = visible ? getColor(colorIndex) : "#1a1e50";
@@ -272,7 +318,7 @@ export function Bottle({
                   const fillIdx = pourIn ? i - (segments.length - pourIn.count) : -1;
 
             return (
-              <div key={i} className="relative" style={{
+              <div key={i} className="relative shrink-0" style={{
                 height: sliceH,
                 backgroundColor: bg,
                 boxShadow: `0 1px 0 ${bg}`, // hides the sub-pixel seam between slices
@@ -281,13 +327,7 @@ export function Bottle({
                   transformOrigin: "bottom",
                 } : {}),
               }}>
-                {isTop && visible && (
-                  <div className="absolute top-0 left-0 right-0" style={{
-                    height: Math.max(2, sliceH * 0.1),
-                    background: "linear-gradient(90deg, transparent, rgba(255,255,255,0.3) 30%, rgba(255,255,255,0.4) 50%, rgba(255,255,255,0.3) 70%, transparent)",
-                    animation: "wave 3s ease-in-out infinite",
-                  }} />
-                )}
+                {isTop && visible && <LiquidSurface sliceH={sliceH} />}
                 {visible && patMode && (
                   <div className="absolute inset-0 flex items-center justify-center" style={{
                     color: "rgba(0,0,0,0.25)",
@@ -318,7 +358,7 @@ export function Bottle({
           {pourOut && pourOut.count > 0 &&
             Array.from({ length: pourOut.count }, (_, di) => {
                       return (
-                <div key={`d${pourOut.key}-${di}`} className="pointer-events-none" style={{
+                <div key={`d${pourOut.key}-${di}`} className="pointer-events-none shrink-0" style={{
                   height: sliceH,
                   backgroundColor: getColor(pourOut.color),
                   animation: `drainOut ${pourStep}s linear ${(pourOut.count - 1 - di) * pourStep}s both`,
@@ -332,7 +372,7 @@ export function Bottle({
           {ghostCount > 0 && ghostColor !== null &&
             Array.from({ length: ghostCount }, (_, gi) => {
                       return (
-                <div key={`g${gi}`} style={{
+                <div key={`g${gi}`} className="shrink-0" style={{
                   height: sliceH,
                   backgroundColor: getColor(ghostColor),
                   opacity: 0.25,
@@ -366,7 +406,7 @@ export function Bottle({
             // Wait for the liquid to land before celebrating
             animation: pourIn ? `starPop 0.2s ease-out ${POUR_SECONDS}s both` : "none",
           }}>
-            ✓
+            <Icon name="check" size={imgW * 0.28} />
           </div>
         </div>
       )}
@@ -393,7 +433,7 @@ export function Legend({ numColors, open, toggle, patMode }) {
           fontWeight: 700,
         }}
       >
-        {open ? "▾" : "▸"} {numColors} colors
+        <Icon name={open ? "chevronDown" : "chevron"} size={11} strokeWidth={3} /> {numColors} colors
       </button>
 
       {open && (

@@ -11,6 +11,7 @@ A water-sort puzzle game built with React + Vite, installable as a PWA and playa
 - Optimal-move hints (solver-backed, with a heuristic fallback on very large levels)
 - Three difficulty tiers (empty bottles, undo/hint limits), hidden segments from level 30
 - Level map with progress, achievements, streaks, per-level best records
+- Five game modes: Classic, Time Attack, Move Limit, Zen and a seeded Daily puzzle
 - Color-blind friendly pattern mode, sound and haptic feedback, selectable backgrounds
 - Progress stored locally (`localStorage`, namespaced under `wsp:`), with automatic migration from older versions
 

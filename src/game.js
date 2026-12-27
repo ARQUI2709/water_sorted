@@ -96,12 +96,12 @@ function listReversePours(bottles) {
   return moves;
 }
 
-function applyReversePours(bottles, target) {
+function applyReversePours(bottles, target, random) {
   let applied = 0;
   while (applied < target) {
     const moves = listReversePours(bottles);
     if (!moves.length) break;
-    const { a, b, j } = moves[Math.floor(Math.random() * moves.length)];
+    const { a, b, j } = moves[Math.floor(random() * moves.length)];
     const color = bottles[a][bottles[a].length - 1];
     for (let t = 0; t < j; t++) {
       bottles[a].pop();
@@ -125,7 +125,8 @@ function hasHiddenConflict(bottles, hiddenCount) {
   });
 }
 
-export function generateLevel(level, tier) {
+// `random` can be a seeded PRNG for reproducible boards (daily puzzle)
+export function generateLevel(level, tier, random = Math.random) {
   const numColors = numColorsForLevel(level);
   const numEmpty = numEmptyBottles(numColors, tier);
   const hiddenCount = hiddenSegmentsForLevel(level);
@@ -136,7 +137,7 @@ export function generateLevel(level, tier) {
   let movesUpperBound = 0;
   for (let attempt = 0; attempt < MAX_TRIES; attempt++) {
     bottles = solvedState(numColors, numEmpty);
-    movesUpperBound = applyReversePours(bottles, targetPours);
+    movesUpperBound = applyReversePours(bottles, targetPours, random);
 
     // Reject states with a pre-completed bottle; reject hidden-segment
     // conflicts too, but accept those on the final tries (cosmetic issue,
